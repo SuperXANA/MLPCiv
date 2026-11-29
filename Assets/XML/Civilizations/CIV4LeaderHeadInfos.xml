@@ -6024,31 +6024,31 @@
 			<DiplomacyMusicPeace>
 				<DiploMusicPeaceEra>
 					<EraType>ERA_ANCIENT</EraType>
-					<DiploScriptId>AS2D_DIPLO_PEGASUS</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN4_2</DiploScriptId>
 				</DiploMusicPeaceEra>
 				<DiploMusicPeaceEra>
 					<EraType>ERA_CLASSICAL</EraType>
-					<DiploScriptId>AS2D_DIPLO_PEGASUS</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN4_2</DiploScriptId>
 				</DiploMusicPeaceEra>
 				<DiploMusicPeaceEra>
 					<EraType>ERA_MEDIEVAL</EraType>
-					<DiploScriptId>AS2D_DIPLO_PEGASUS</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN4_2</DiploScriptId>
 				</DiploMusicPeaceEra>
 				<DiploMusicPeaceEra>
 					<EraType>ERA_RENAISSANCE</EraType>
-					<DiploScriptId>AS2D_DIPLO_PEGASUS</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN4_2</DiploScriptId>
 				</DiploMusicPeaceEra>
 				<DiploMusicPeaceEra>
 					<EraType>ERA_INDUSTRIAL</EraType>
-					<DiploScriptId>AS2D_DIPLO_PEGASUS</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN4_2</DiploScriptId>
 				</DiploMusicPeaceEra>
 				<DiploMusicPeaceEra>
 					<EraType>ERA_MODERN</EraType>
-					<DiploScriptId>AS2D_DIPLO_PEGASUS</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN4_2</DiploScriptId>
 				</DiploMusicPeaceEra>
 				<DiploMusicPeaceEra>
 					<EraType>ERA_FUTURE</EraType>
-					<DiploScriptId>AS2D_DIPLO_PEGASUS</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN4_2</DiploScriptId>
 				</DiploMusicPeaceEra>
 			</DiplomacyMusicPeace>
 			<DiplomacyIntroMusicWar/>
@@ -10045,31 +10045,31 @@
 			<DiplomacyMusicWar>
 				<DiploMusicWarEra>
 					<EraType>ERA_ANCIENT</EraType>
-					<DiploScriptId>AS2D_DIPLO_ER_WAR</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_ALTREALITY_3</DiploScriptId>
 				</DiploMusicWarEra>
 				<DiploMusicWarEra>
 					<EraType>ERA_CLASSICAL</EraType>
-					<DiploScriptId>AS2D_DIPLO_ER_WAR</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_ALTREALITY_3</DiploScriptId>
 				</DiploMusicWarEra>
 				<DiploMusicWarEra>
 					<EraType>ERA_MEDIEVAL</EraType>
-					<DiploScriptId>AS2D_DIPLO_ER_WAR</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_ALTREALITY_3</DiploScriptId>
 				</DiploMusicWarEra>
 				<DiploMusicWarEra>
 					<EraType>ERA_RENAISSANCE</EraType>
-					<DiploScriptId>AS2D_DIPLO_ER_WAR</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_ALTREALITY_3</DiploScriptId>
 				</DiploMusicWarEra>
 				<DiploMusicWarEra>
 					<EraType>ERA_INDUSTRIAL</EraType>
-					<DiploScriptId>AS2D_DIPLO_ER_WAR</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_ALTREALITY_3</DiploScriptId>
 				</DiploMusicWarEra>
 				<DiploMusicWarEra>
 					<EraType>ERA_MODERN</EraType>
-					<DiploScriptId>AS2D_DIPLO_ER_WAR</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_ALTREALITY_3</DiploScriptId>
 				</DiploMusicWarEra>
 				<DiploMusicWarEra>
 					<EraType>ERA_FUTURE</EraType>
-					<DiploScriptId>AS2D_DIPLO_ER_WAR</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_ALTREALITY_3</DiploScriptId>
 				</DiploMusicWarEra>
 			</DiplomacyMusicWar>
 		</LeaderHeadInfo>
@@ -18923,66 +18923,76 @@
 					<iWeightModifier>30</iWeightModifier>
 				</ImprovementWeightModifier>
 			</ImprovementWeightModifiers>
-			<DiplomacyIntroMusicPeace/>
+			<DiplomacyIntroMusicPeace>
+				<DiploMusicPeaceEra>
+					<EraType>ERA_ANCIENT</EraType>
+					<DiploScriptId>AS2D_DIPLO_GEN5_INTRO</DiploScriptId>
+				</DiploMusicPeaceEra>
+			</DiplomacyIntroMusicPeace>
 			<DiplomacyMusicPeace>
 				<DiploMusicPeaceEra>
 					<EraType>ERA_ANCIENT</EraType>
-					<DiploScriptId>AS2D_DIPLO_AMETHYSTSTAR</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN5</DiploScriptId>
 				</DiploMusicPeaceEra>
 				<DiploMusicPeaceEra>
 					<EraType>ERA_CLASSICAL</EraType>
-					<DiploScriptId>AS2D_DIPLO_AMETHYSTSTAR</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN5</DiploScriptId>
 				</DiploMusicPeaceEra>
 				<DiploMusicPeaceEra>
 					<EraType>ERA_MEDIEVAL</EraType>
-					<DiploScriptId>AS2D_DIPLO_AMETHYSTSTAR</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN5</DiploScriptId>
 				</DiploMusicPeaceEra>
 				<DiploMusicPeaceEra>
 					<EraType>ERA_RENAISSANCE</EraType>
-					<DiploScriptId>AS2D_DIPLO_AMETHYSTSTAR</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN5</DiploScriptId>
 				</DiploMusicPeaceEra>
 				<DiploMusicPeaceEra>
 					<EraType>ERA_INDUSTRIAL</EraType>
-					<DiploScriptId>AS2D_DIPLO_AMETHYSTSTAR</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN5</DiploScriptId>
 				</DiploMusicPeaceEra>
 				<DiploMusicPeaceEra>
 					<EraType>ERA_MODERN</EraType>
-					<DiploScriptId>AS2D_DIPLO_AMETHYSTSTAR</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN5</DiploScriptId>
 				</DiploMusicPeaceEra>
 				<DiploMusicPeaceEra>
 					<EraType>ERA_FUTURE</EraType>
-					<DiploScriptId>AS2D_DIPLO_AMETHYSTSTAR</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN5</DiploScriptId>
 				</DiploMusicPeaceEra>
 			</DiplomacyMusicPeace>
-			<DiplomacyIntroMusicWar/>
+			<DiplomacyIntroMusicWar>
+				<DiploMusicWarEra>
+					<EraType>ERA_ANCIENT</EraType>
+					<DiploScriptId>AS2D_DIPLO_GEN5_INTRO_WAR</DiploScriptId>
+				</DiploMusicWarEra>
+			</DiplomacyIntroMusicWar>
 			<DiplomacyMusicWar>
 				<DiploMusicWarEra>
 					<EraType>ERA_ANCIENT</EraType>
-					<DiploScriptId>AS2D_DIPLO_PONY_WAR1</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN5_WAR</DiploScriptId>
 				</DiploMusicWarEra>
 				<DiploMusicWarEra>
 					<EraType>ERA_CLASSICAL</EraType>
-					<DiploScriptId>AS2D_DIPLO_PONY_WAR1</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN5_WAR</DiploScriptId>
 				</DiploMusicWarEra>
 				<DiploMusicWarEra>
 					<EraType>ERA_MEDIEVAL</EraType>
-					<DiploScriptId>AS2D_DIPLO_PONY_WAR1</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN5_WAR</DiploScriptId>
 				</DiploMusicWarEra>
 				<DiploMusicWarEra>
 					<EraType>ERA_RENAISSANCE</EraType>
-					<DiploScriptId>AS2D_DIPLO_PONY_WAR1</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN5_WAR</DiploScriptId>
 				</DiploMusicWarEra>
 				<DiploMusicWarEra>
 					<EraType>ERA_INDUSTRIAL</EraType>
-					<DiploScriptId>AS2D_DIPLO_PONY_WAR2</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN5_WAR</DiploScriptId>
 				</DiploMusicWarEra>
 				<DiploMusicWarEra>
 					<EraType>ERA_MODERN</EraType>
-					<DiploScriptId>AS2D_DIPLO_PONY_WAR2</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN5_WAR</DiploScriptId>
 				</DiploMusicWarEra>
 				<DiploMusicWarEra>
 					<EraType>ERA_FUTURE</EraType>
-					<DiploScriptId>AS2D_DIPLO_PONY_WAR2</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN5_WAR</DiploScriptId>
 				</DiploMusicWarEra>
 			</DiplomacyMusicWar>
 		</LeaderHeadInfo>
@@ -23044,31 +23054,31 @@
 			<DiplomacyMusicPeace>
 				<DiploMusicPeaceEra>
 					<EraType>ERA_ANCIENT</EraType>
-					<DiploScriptId>AS2D_DIPLO_CADANCE</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN4_3</DiploScriptId>
 				</DiploMusicPeaceEra>
 				<DiploMusicPeaceEra>
 					<EraType>ERA_CLASSICAL</EraType>
-					<DiploScriptId>AS2D_DIPLO_CADANCE</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN4_3</DiploScriptId>
 				</DiploMusicPeaceEra>
 				<DiploMusicPeaceEra>
 					<EraType>ERA_MEDIEVAL</EraType>
-					<DiploScriptId>AS2D_DIPLO_CADANCE</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN4_3</DiploScriptId>
 				</DiploMusicPeaceEra>
 				<DiploMusicPeaceEra>
 					<EraType>ERA_RENAISSANCE</EraType>
-					<DiploScriptId>AS2D_DIPLO_CADANCE</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN4_3</DiploScriptId>
 				</DiploMusicPeaceEra>
 				<DiploMusicPeaceEra>
 					<EraType>ERA_INDUSTRIAL</EraType>
-					<DiploScriptId>AS2D_DIPLO_CADANCE</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN4_3</DiploScriptId>
 				</DiploMusicPeaceEra>
 				<DiploMusicPeaceEra>
 					<EraType>ERA_MODERN</EraType>
-					<DiploScriptId>AS2D_DIPLO_CADANCE</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN4_3</DiploScriptId>
 				</DiploMusicPeaceEra>
 				<DiploMusicPeaceEra>
 					<EraType>ERA_FUTURE</EraType>
-					<DiploScriptId>AS2D_DIPLO_CADANCE</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_GEN4_3</DiploScriptId>
 				</DiploMusicPeaceEra>
 			</DiplomacyMusicPeace>
 			<DiplomacyIntroMusicWar/>
