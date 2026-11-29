@@ -209,7 +209,10 @@ API that the Known World, already seen running in the game, does not call.
 ## The HintedWorld engine (November 29, 2026)
 
 Branch `PyEquusHintedWorld` adds a second way to draw the land, chosen with a
-fourth map option, **Landmass engine**. It has not been run in the game.
+fourth map option, **Landmass engine**. Since these results were recorded
+the playtester has generated both worlds with it in the game, at Huge size
+and Standard variation; see the [runtime
+evidence](Equus_Runtime_Verification.md#november-29-2026-gameplay-evidence-the-hintedworld-engine).
 
 **Scope.** The painted atlas is untouched: `CvMapOptions` gained a row,
 `generatePlotTypes` one branch, and `_diagnostic_begin` two lines; every other
@@ -258,9 +261,11 @@ game's map for that seed.
 
 **Known limits.**
 
-* *Never run in the game.* See [the first-run
-  list](Equus_Runtime_Verification.md#the-hintedworld-engine-first-run-in-the-game);
-  the exponents other than 7 and 6 are the part no stock script exercises.
+* *Run in the game at one size only.* Both worlds were generated at Huge,
+  Standard variation, on November 29, which exercises the exponents 7 and 7.
+  The other pairs that no stock script passes (5 and 5, 6 and 5, 6 and 6)
+  have not run there; see [the first-run
+  list](Equus_Runtime_Verification.md#the-hintedworld-engine-first-run-in-the-game).
 * *The lattice is a power of two.* Its spacing therefore varies with the map
   size, from 1.2 to 2.5 plots on the finest lattice. A feature narrower than
   the spacing is carried by the overlays or not at all: the painted

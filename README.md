@@ -29,8 +29,10 @@ the straits and causeways are the same code either way.
 | HintedWorld fractal (first in the list, so Custom Game offers it) | The game's own fractal generator, handed the atlas as a lattice of hints through `CvMapGeneratorUtil.HintedWorld`, the way Pangaea's Solid shoreline uses it |
 | Painted atlas | The engine that was verified in the game, untouched: every plot is read straight off the shore tables |
 
-**The HintedWorld engine is a draft. It has not yet been seen in the game.**
-It runs here under CPython 2.4.6 against AdvCiv 1.14's own
+**The HintedWorld engine is a draft.** The playtester has generated both
+worlds with it in the game, at Huge size and Standard variation (reported
+November 29, 2026); its other sizes, wraps, sea levels and climates have not
+been seen there yet. It also runs here under CPython 2.4.6 against AdvCiv 1.14's own
 `CvMapGeneratorUtil.py` and a line-for-line port of its `CvFractal.cpp`, which
 is as close as a test bench gets; see [what to look for in the
 game](docs/Equus_Runtime_Verification.md#the-hintedworld-engine-first-run-in-the-game).
@@ -137,7 +139,8 @@ Civilization IV the playtester has generated and auto-played the Expanded
 world with its Celestial Sea widened (reported November 28, 2026); see the
 [runtime evidence](docs/Equus_Runtime_Verification.md). **The later additions (the Climate option in both worlds, the wider Inland Sea
 and the two rims, and the Known World's Trottingham strait) have not yet been
-seen in the game.**
+seen in the game under the painted atlas.** The HintedWorld engine, which reads
+the same tables, has drawn both worlds of this revision there (November 29).
 
 ## Climate and sea level
 

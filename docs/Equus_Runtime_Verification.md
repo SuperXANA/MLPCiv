@@ -191,12 +191,74 @@ For the Known World's strait, also not yet generated in the game:
 * With `KNOWN_BRIDGE_IS_LAND = True`, a one-plot causeway should cross the
   strait at the railway bridge, and the water north of it should be cut off.
 
+## November 29, 2026 gameplay evidence: the HintedWorld engine
+
+Reported by the playtester for branch `PyEquusHintedWorld`, whose only commit
+at the time was
+[`87b34ce`](https://github.com/SuperXANA/MLPCiv/commit/87b34ce498ffed114d2e44d3290028a4be5a6983),
+with one screenshot of each world. Both were generated with the
+**HintedWorld fractal** engine at **Huge** size and **Standard** Atlas
+variation. Wrap, sea level, climate, seed, the installed script's hash and
+the logs were not recorded.
+
+| Expanded | Known World |
+| --- | --- |
+| ![Expanded world in the game, HintedWorld engine](equus_hinted_ingame_expanded.webp) | ![Known World in the game, HintedWorld engine](equus_hinted_ingame_known.webp) |
+
+| Runtime check | Status | Evidence and scope |
+| --- | --- | --- |
+| Expanded world, fractal engine, basic generation | **PASS (one reported run)** | Screenshot of turn 0 (4000 BCE) with a selected unit, a bay and coast, grassland, forest, resources, an eighteen-row scoreboard and the whole-world minimap |
+| Known World, fractal engine, basic generation | **PASS (one reported run)** | Screenshot of turn 0 (4000 BCE) with a selected unit, two shores across open water, resources, an eighteen-row scoreboard and the whole-map minimap |
+| Resemblance to the atlas | **PASS (reported)** | "Both are working in game and match the painted atlas beat for beat." Whether a painted-atlas game of this revision was generated beside them was not recorded |
+| `fracInitHints` with exponents 7 and 7 | **PASS (follows from the above)** | Both runs are Huge, where the engine passes 7, 7, a pair no stock script uses, with a coast lattice of 32 x 32 intervals and a relief lattice of 64 x 64. Two coherent maps mean that the game and the script agree about both lattices: a disagreement would have scrambled the land |
+| Pinned lanes and causeways | **EXERCISED** | Standard variation on a Huge map halves the lattice, so `pinFixedPlots()` ran in both worlds. Its effect was not examined separately |
+| Fourth option in Custom Game | **IMPLIED** | The engine was chosen, or left at the default that Custom Game offers. No separate description |
+| Everything else | **NOT RUN** | See the list below |
+
+What the two minimaps show, as read from the screenshots:
+
+* **Expanded.** Equestria down the west side with its deserts in the south;
+  the Celestial Sea down the middle; Ponyland and the Fields of Forever in
+  the north-east; the Great Inland Sea curving round Saddle Arabia's desert;
+  Zebrica below it; Horsetrailia in the east; water along both edges; patches
+  of ice along the top edge and ice across the whole bottom edge. All of this
+  is as in the Standard picture of `docs/equus_hinted_preview.png`.
+* **Known World.** The snowy rim across the top with the sea behind the Yaket
+  Range let into it; a strait from that sea down the east side to the
+  Celestial Sea; Griffonstone and, below a gap of water, the Dragon lands
+  along the east edge; San Palomino, the Badlands and the Bone Dry Desert;
+  the Storm Realm in the south-west and Mount Aris in the south-east; pack
+  ice along the bottom. By the minimap's frame, the main view is at the north
+  end of the Celestial Sea, where the strait comes down.
+
+This is also the first time this revision's later tables have been used in
+the game at all: the Trottingham strait, its lanes, and the three newer rows of
+`_X_SEA_ROOM` are read by both engines. The two lists that close the previous
+section were written for the painted atlas, though, and no painted-atlas game
+of this revision has been reported.
+
+Not yet done for the fractal engine:
+
+* **The other sizes.** Only 7, 7 has run. Standard and Large Expanded maps
+  pass 7, 6; Tiny to Large Known World maps and Small Expanded 6, 6; Tiny
+  Expanded 6, 5; Duel 5, 5.
+* **Subtle and Lively.** Subtle is the one setting at which nothing is pinned
+  on a Huge map, and Lively quarters the Known World's lattice.
+* **The continents, tested rather than seen.** On the minimap the Known World
+  has its three and the Expanded world its three mainlands. Walking a unit
+  across each causeway and sailing a ship up the Trottingham strait to the
+  top edge would settle it.
+* **Sea level, wrap and climate**; **diagnostics on**, with the logs kept;
+  **AI auto-play**; **save and reload**.
+
 ## The HintedWorld engine: first run in the game
 
-**Not yet run in Civilization IV.** The fourth map option, **Landmass engine**,
-chooses it: "HintedWorld fractal", which Custom Game offers first. "Painted
-atlas" is the engine that all the evidence above was gathered with, and it is
-unchanged; choose it to compare the two at the same settings.
+**First run reported November 29, 2026**: both worlds, Huge, Standard
+variation (the section above). The rest of this list stands for what that run
+did not cover. The fourth map option, **Landmass engine**,
+chooses the engine: "HintedWorld fractal", which Custom Game offers first.
+"Painted atlas" is the engine that all the earlier evidence was gathered
+with, and it is unchanged; choose it to compare the two at the same settings.
 
 The test bench runs the engine under CPython 2.4.6 against AdvCiv 1.14's own
 `CvMapGeneratorUtil.py`, with a port of the DLL's `CvFractal.cpp` in place of
@@ -216,9 +278,10 @@ the game's `CyFractal`. What that cannot show, in the order worth checking:
 
    The DLL's `CvFractal::fracInitInternal` handles any pair, and AdvCiv itself
    builds unhinted fractals with other pairs. The Python wrapper, though, is in
-   the EXE and cannot be read. So make the first run one that passes the stock
-   pair: **Expanded world, Standard size**. Then Huge (7, 7), then Duel (5, 5)
-   and Tiny Expanded (6, 5).
+   the EXE and cannot be read. The first runs were Huge, so 7, 7 is now known
+   to work in the game. Still to try: **Expanded world, Standard size** (the
+   stock pair, 7 and 6), Duel (5, 5), Tiny Expanded (6, 5) and a Known World
+   between Tiny and Large (6, 6).
 2. **Look at the map, not only the logs.** If the game disagreed with the
    script about the size of the hint lattice, a release DLL would not stop: it
    only asserts in a debug build, and would read the hints at the wrong stride.
