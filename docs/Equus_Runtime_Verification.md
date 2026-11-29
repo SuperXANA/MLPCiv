@@ -191,6 +191,64 @@ For the Known World's strait, also not yet generated in the game:
 * With `KNOWN_BRIDGE_IS_LAND = True`, a one-plot causeway should cross the
   strait at the railway bridge, and the water north of it should be cut off.
 
+## The HintedWorld engine: first run in the game
+
+**Not yet run in Civilization IV.** The fourth map option, **Landmass engine**,
+chooses it: "HintedWorld fractal", which Custom Game offers first. "Painted
+atlas" is the engine that all the evidence above was gathered with, and it is
+unchanged; choose it to compare the two at the same settings.
+
+The test bench runs the engine under CPython 2.4.6 against AdvCiv 1.14's own
+`CvMapGeneratorUtil.py`, with a port of the DLL's `CvFractal.cpp` in place of
+the game's `CyFractal`. What that cannot show, in the order worth checking:
+
+1. **The call into the game.** `EquusHintedWorld.generatePlotTypes()` makes two
+   `CyFractal.fracInitHints()` calls, shaped argument for argument like the one
+   in `CvMapGeneratorUtil.HintedWorld` (which Pangaea's Solid shoreline
+   reaches), except for the last two arguments. Stock scripts only ever hint a
+   fractal with the default exponents 7 and 6. This engine passes the pair that
+   fits the map:
+
+   | Exponents (x, y) | Duel | Tiny | Small | Standard | Large | Huge | XXL |
+   | --- | --- | --- | --- | --- | --- | --- | --- |
+   | Known World | 5, 5 | 6, 6 | 6, 6 | 6, 6 | 6, 6 | 7, 7 | 7, 7 |
+   | Expanded | 5, 5 | 6, 5 | 6, 6 | 7, 6 | 7, 6 | 7, 7 | 7, 7 |
+
+   The DLL's `CvFractal::fracInitInternal` handles any pair, and AdvCiv itself
+   builds unhinted fractals with other pairs. The Python wrapper, though, is in
+   the EXE and cannot be read. So make the first run one that passes the stock
+   pair: **Expanded world, Standard size**. Then Huge (7, 7), then Duel (5, 5)
+   and Tiny Expanded (6, 5).
+2. **Look at the map, not only the logs.** If the game disagreed with the
+   script about the size of the hint lattice, a release DLL would not stop: it
+   only asserts in a debug build, and would read the hints at the wrong stride.
+   That gives a valid map of scrambled land, not an error. A correct map is
+   recognizably `docs/equus_hinted_preview.png`: the same continents as the
+   painted atlas, with coasts that differ in detail.
+3. **Logs.** With `EQUUS_DIAGNOSTICS = True`, expect
+   `option[3] raw=0 effective=0 label=HintedWorld fractal` under
+   `generatePlotTypes BEGIN`, then the usual plot counts and `END`. A Python
+   error inside the engine names `EquusHintedWorld`, `KnownHintedWorld` or
+   `ExpandedHintedWorld` in the `PythonErr.log` traceback; a `BEGIN` without an
+   `END` names the stage.
+4. **Geography**, as in step 2 of the procedure below, for both worlds: three
+   continents in the Known World with an open Trottingham strait; in the
+   Expanded world three mainlands joined only by the two causeways, and ships
+   able to reach every sea. Then the same settings with "Painted atlas".
+5. **Atlas variation** on a Huge map: Subtle should hug the painted coast to
+   within a plot or two; Standard and Lively use blocks twice and four times
+   as large (Expanded: twice for both) and wander accordingly, with wider
+   straits. On Duel to Small Expanded maps, and Duel Known World maps, the
+   three settings differ only by the smooth warp.
+6. **Sea level and wrap.** Low and High move the waterline by about eight and
+   six points of the map, in both worlds. With Cylinder or Toroid the two
+   edges are knitted together over the last lattice interval.
+7. **Speed.** Under CPython 2.4.6 here, plot generation for a Huge Expanded
+   map took 0.66 s with the fractal engine against 0.38 s with the painted
+   atlas, with the fractals themselves computed in Python. In the game the
+   fractals are the DLL's, and each height read crosses into it.
+8. **Save and reload**, as for any new revision.
+
 ## Runtime procedure for automated verification
 
 This procedure must be run in Civilization IV. Standalone Python checks cannot

@@ -5,6 +5,9 @@
 # Install this file as <mod>/PrivateMaps/Equus.py. Python 2.4.
 # One script, two atlases, chosen with the "Alternative Universe Expansions"
 # map option: Equestria "Known World" (the default) and Equestria "Expanded".
+# The "Landmass engine" option chooses what draws their coasts and relief: the
+# game's fractal generator, hinted with the atlas through
+# CvMapGeneratorUtil.HintedWorld, or the painted atlas read plot by plot.
 # Optional diagnostics: set EQUUS_DIAGNOSTICS below to True. See
 # docs/Equus_Runtime_Verification.md for Civ's Python log settings and tests.
 # The atlas uses x from west to east and v from north to south. Civ's y
@@ -21,18 +24,27 @@ localText = CyTranslator()
 WORLD_WRAP = 0
 ATLAS_VARIATION = 1
 ATLAS_WORLD = 2
+LANDMASS_ENGINE = 3
 CvMapOptions = (
     ("TXT_KEY_MAP_WORLD_WRAP", ("TXT_KEY_MAP_WRAP_FLAT",
      "TXT_KEY_MAP_WRAP_CYLINDER", "TXT_KEY_MAP_WRAP_TOROID"), 0),
     ("Atlas variation", ("Subtle", "Standard", "Lively"), 1),
     ("Alternative Universe Expansions", ('Equestria "Known World"',
      'Equestria "Expanded"'), 0),
+    ("Landmass engine", ("HintedWorld fractal", "Painted atlas"), 0),
 )
 # XANA 2026-11-22: choices of ATLAS_WORLD. A further world is one more label
 # above, one more row in _GRID_SIZES, and one more branch in the three
 # generation callbacks.
 KNOWN_WORLD = 0
 EXPANDED_WORLD = 1
+# XANA 2026-11-29: choices of LANDMASS_ENGINE. "HintedWorld fractal" hands the
+# atlas to the game's own fractal generator as a lattice of hints (see
+# EquusHintedWorld at the end of this file). "Painted atlas" is the engine
+# that was verified in the game, untouched: it reads every plot straight off
+# the shore tables.
+HINTED_ENGINE = 0
+ATLAS_ENGINE = 1
 
 
 # XANA 2026-11-02 BEGIN: optional Equus runtime diagnostics (North Light).
@@ -72,6 +84,8 @@ def _diagnostic_begin(stage):
                       (width, height, width * height, m.getSeaLevel(), m.getClimate()))
     for index in range(len(CvMapOptions)):
         choice = _option(index)
+        if index == LANDMASS_ENGINE:
+            choice = _engine()  # an absent choice is not this option's default
         _diagnostic_write('option[%d] raw=%d effective=%d label=%s' %
                           (index, m.getCustomMapOption(index), choice,
                            CvMapOptions[index][1][choice]))
@@ -559,6 +573,10 @@ def generatePlotTypes():
     change = gc.getSeaLevelInfo(world.getSeaLevel()).getSeaLevelChange()
     sea_shift = max(-0.008, min(0.008, change * 0.001))
     width, height = world.getGridWidth(), world.getGridHeight()
+    if _engine() == HINTED_ENGINE:
+        if _expanded():
+            return ExpandedHintedWorld(sea_shift).generatePlotTypes()
+        return KnownHintedWorld(sea_shift).generatePlotTypes()
     if _expanded():
         return _expanded_plot_types(width, height, _variation(), sea_shift)
     plots = _plot_types(width, height, _variation(), sea_shift)
@@ -2144,3 +2162,478 @@ class ExpandedFeatureGenerator(AtlasFeatureGenerator):
             if self.mapRand.get(100, 'Equus expanded pack ice') < chance:
                 plot.setFeatureType(self.featureIce, -1)
 # XANA 2026-11-22 END: Equestria "Expanded" (Alternative Universe Expansions).
+
+
+# XANA 2026-11-29 BEGIN: the HintedWorld engine (branch PyEquusHintedWorld).
+# Everything above reads each plot straight off the atlas: a plot is land if
+# a shore table covers it. This engine instead gives the atlas to the game's
+# own fractal generator, the way Pangaea's "Solid" shoreline and Inland Sea
+# do, through CvMapGeneratorUtil.HintedWorld.
+#
+# What a hint is. CvFractal builds a height map of 2^exp cells a side by
+# midpoint displacement: it starts from a coarse lattice of heights, then
+# halves the spacing pass by pass, giving each new point the average of its
+# neighbours plus a random offset of up to +-64, then +-32, +-16... (so never
+# 128 in all). A plain fractal rolls dice for the starting lattice.
+# fracInitHints() takes it from the script instead: one byte, 0 to 255, for
+# each lattice point. So a hint is not a tile of plots but a pinned height at
+# a corner, and the generator is free only between the corners. The lattice
+# must have a power of two of intervals each way (plus one closing row or
+# column where the map does not wrap), which is what "smaller and smaller
+# blocks" comes to: every step finer halves the spacing, from 16 intervals
+# up to one hint every plot or two.
+#
+# What this script does with it: two lattices, both read off the atlas.
+#   Coast   self.data, the lattice HintedWorld itself owns. Each hint is the
+#           share of its cell that the shore tables cover, 0 (open sea) to 255
+#           (inland). The waterline falls near the middle, about 128 to 150.
+#           Between two hints of open sea the dice cannot reach it at all, and
+#           between two inland hints they can only on a quartered lattice, and
+#           then barely (a pond here and there). Across a shore the hints
+#           fall from 255 to 0 and the dice draw the coastline, never farther
+#           than one lattice spacing from where the atlas has it.
+#   Relief  a second lattice, always at the finest spacing, hinted with the
+#           crest of the nearest range in _RANGES / _X_RANGES and fed to the
+#           hills fractal that FractalWorld already owns. This is how the
+#           inside of a continent is carried over: the Crystal Mountains and
+#           Canterlot stand where the picture has them, with fractal foothills.
+# "Atlas variation" chooses the coast lattice: Subtle is the finest that the
+# map size allows, Standard has twice that spacing and Lively four times,
+# wherever the map is large enough to keep its named places on a lattice that
+# coarse (see `fewest` below; a smaller map keeps the finest lattice at every
+# setting). The smooth warp of the classic engine (a whole bay shifts
+# together) is kept as well, with its old distances.
+#
+# What a fractal cannot promise is anything one plot wide. So the straits,
+# causeways, island cores, lakes, basins and passes of the classic engine are
+# laid over the fractal's answer, from the same tables as before: Equestria,
+# Ponyland and Zebrica stay apart, and Horsetrailia stays attached, at every
+# size and variation. Terrain, features and climates are untouched: they read
+# the finished plots and the atlas, whichever engine drew the coast.
+#
+# Of HintedWorld itself this uses the lattice (self.data, setValue), the three
+# fractals and the map facts that FractalWorld collects. It does not use:
+#   addContinent / buildAllContinents, which grow random continents; here the
+#       atlas says where the land is;
+#   shiftHintsToMap, which on a wrapping map slides the whole lattice to put
+#       the seam in open water. The terrain pass finds the Bone Dry Desert by
+#       its place on the picture, so the land must stay under it;
+#   FractalWorld.generatePlotTypes, which scatters hills and peaks from two
+#       unhinted fractals, and under the True Starts option thins the land
+#       along the equator.
+
+# The finest lattice keeps its hints at least this many plots apart. Closer
+# than that, the map would sample little but the hints themselves and every
+# game would be the same map.
+_HINT_SPACING = 1.25
+# Halvings of the finest lattice for Subtle, Standard and Lively. Each world
+# also names the fewest intervals that it can be drawn on (`fewest`), and a
+# lattice is never halved below that: (0, 0, 0) here gives every setting the
+# finest lattice, and a larger number is cut back to what the map allows.
+_HINT_COARSER = (0, 1, 2)
+# Relief hints: level ground, and how much a full-strength crest adds. Level
+# ground sits a full dice throw (64) above zero so that the dice can lower it
+# as freely as raise it.
+_RELIEF_FLAT = 64
+_RELIEF_SPAN = 191
+# How much of the land is hills and how much is peaks is the picture's to
+# say, not the dice's. The classic engine makes a plot hills where its crest
+# plus some noise passes .22 and a peak where that passes .84. Its noise is
+# spread about _RELIEF_NOISE either side of zero under the Standard variation,
+# a sixth less under Subtle and a sixth more under Lively. paintRelief() works
+# out from that what share of the picture's land each should be, and the
+# relief fractal then only chooses WHICH plots: the highest ones.
+_RELIEF_HILLS = .22
+_RELIEF_PEAK = .84
+_RELIEF_NOISE = .24
+
+
+# The Known World's Celestial Sea, as an (x, v) path down the middle of its
+# open water: from where the Trottingham lanes end, between Equestria and the
+# Dragon lands, and round to the channel north of Mount Aris. The classic
+# engine needs no lane here, since its shores cannot stray this far. On a
+# coarse lattice they can, and this is what keeps the Dragon lands a continent.
+_KNOWN_CELESTIAL_SEA = (
+    (.800,.290), (.760,.330), (.765,.400), (.790,.470), (.790,.520),
+    (.785,.555), (.775,.600), (.755,.650), (.755,.700), (.768,.745),
+    (.790,.790), (.740,.812), (.682,.822))
+
+
+def _engine():
+    # Only a stored choice of the fractal engine runs it. A game set up
+    # before this option existed holds no fourth entry and was drawn by the
+    # painted atlas, so that is what an absent or unknown choice means.
+    if CyMap().getCustomMapOption(LANDMASS_ENGINE) == HINTED_ENGINE:
+        return HINTED_ENGINE
+    return ATLAS_ENGINE
+
+
+def _hint_exponents(width, height):
+    # CvFractal's two exponents for a map: its height field is 2^x by 2^y
+    # cells, and the finest lattice that HintedWorld can hand it has half as
+    # many intervals each way. Choose the most intervals that keep
+    # _HINT_SPACING plots between hints along the map's shorter side, from 16
+    # to 128; then, on a map whose sides are 7 to 5 or longer (the Expanded
+    # picture), double the count along the longer side if that still fits, so
+    # that a lattice cell is closer to square on the ground.
+    grain = 4
+    while grain < 7 and min(width, height) >= _HINT_SPACING * (2 << grain):
+        grain += 1
+    grain_x = grain_y = grain
+    if grain < 7:
+        if width * 5 >= height * 7 and width >= _HINT_SPACING * (2 << grain):
+            grain_x += 1
+        elif height * 5 >= width * 7 and height >= _HINT_SPACING * (2 << grain):
+            grain_y += 1
+    return grain_x + 1, grain_y + 1
+
+
+class EquusHintedWorld(CvMapGeneratorUtil.HintedWorld):
+    # The engine for either atlas. A subclass says what its picture holds:
+    #   prepare()        tables, noise and the plots that are fixed beforehand
+    #   spot(east, south)  the point of the picture shown at a map position
+    #   landAt(x, v)     do the shore tables cover this point of the picture?
+    #   crestAt(x, v)    the crest of the nearest range there, 0 to 1
+    # and the fewest lattice intervals, along the map's longer side, on which
+    # its picture still holds together. Halve the lattice below that and the
+    # seas pinned open by pinFixedPlots() swallow the coasts beside them:
+    # measured over some hundreds of maps, Manehattan, Klugetown and the Lost
+    # Lagoon go under on the Expanded world's small sizes.
+    fewest = 16
+
+    def __init__(self, sea_shift):
+        world = CyMap()
+        exp_x, exp_y = _hint_exponents(world.getGridWidth(), world.getGridHeight())
+        finest = min(exp_x, exp_y) - 1
+        self.coarser = 0
+        while (self.coarser < _HINT_COARSER[_option(ATLAS_VARIATION)] and
+               (1 << (max(exp_x, exp_y) - 2 - self.coarser)) >= self.fewest and
+               self.coarser < finest - 3):  # and 8 along the shorter side, whatever `fewest` says
+            self.coarser += 1
+        across, up = 1 << (exp_x - 1 - self.coarser), 1 << (exp_y - 1 - self.coarser)
+        CvMapGeneratorUtil.HintedWorld.__init__(self, across, up, exp_x, exp_y)
+        # CvFractal's "grain" for each lattice: intervals = 2^(exp - min exp + grain).
+        self.coastGrain = finest - self.coarser
+        self.reliefGrain = finest
+        # HintedWorld has just sized self.w x self.h hints: one more than the
+        # intervals wherever the map does not wrap, to close the lattice at
+        # the far edge. The relief lattice follows the same rule at the
+        # finest spacing.
+        self.reliefW = (1 << (exp_x - 1)) + self.w - across
+        self.reliefH = (1 << (exp_y - 1)) + self.h - up
+        self.relief = [_RELIEF_FLAT] * (self.reliefW * self.reliefH)
+        self.variation = _variation()
+        self.sea_shift = sea_shift
+        # Filled by the two paint methods: percent of the map that is sea, and
+        # the shares of the land that are hills or higher, and peaks.
+        self.waterPercent = 0
+        self.highShare = self.peakShare = 0.0
+        # Filled by prepare():
+        self.channels, self.causeways, self.cores = set(), set(), set()
+        self.level = set()  # ground that a Rocky climate may not raise
+        self.isles, self.lakes, self.basins, self.passes = (), (), (), ()
+        self.upliftLabel = "Equus hinted uplift"
+
+    def shiftHintsToMap(self):
+        pass  # the picture stays where the terrain pass expects it
+
+    def lattice(self, count_x, count_y):
+        # Where each hint of a count_x by count_y lattice lies on the map, as
+        # (x, y, east, south, half a spacing east-west, half north-south,
+        # the share of a full cell that the hint stands for).
+        # CvFractal puts hint x at plot x * width / intervals, and a plot's
+        # place on the picture is its centre: hence the half plot. Where the
+        # map does not wrap, the first and last hints lie on its edges and
+        # stand for half a cell each (a quarter in a corner).
+        across, up = count_x, count_y
+        open_x = not self.iFlags & CyFractal.FracVals.FRAC_WRAP_X
+        open_y = not self.iFlags & CyFractal.FracVals.FRAC_WRAP_Y
+        if open_x:
+            across -= 1
+        if open_y:
+            up -= 1
+        spots = []
+        for y in range(count_y):
+            south = 1.0 - (y / float(up) + .5 / self.iNumPlotsY)
+            tall = 1.0
+            if open_y and (y == 0 or y == up):
+                tall = .5
+            for x in range(count_x):
+                share = tall
+                if open_x and (x == 0 or x == across):
+                    share = tall * .5
+                spots.append((x, y, x / float(across) + .5 / self.iNumPlotsX, south,
+                              .5 / across, .5 / up, share))
+        return spots
+
+    def paintCoast(self):
+        # A hint is the share of its lattice cell that is land on the picture,
+        # sampled on a small grid across the cell (3 x 3, more on a coarser
+        # lattice). A straight coast through the middle of a cell gives 128.
+        count = 3 + self.coarser
+        offsets = [(2 * index + 1) / float(count) - 1.0 for index in range(count)]
+        spots = self.lattice(self.w, self.h)
+        for x, y, east, south, half_x, half_v, share in spots:
+            cover = 0.0
+            spot = self.spot(east, south)
+            if spot is not None:  # None: a strip of new sea
+                hits = 0
+                for dv in offsets:
+                    for dx in offsets:
+                        if self.landAt(spot[2] + dx * half_x, spot[3] + dv * half_v):
+                            hits += 1
+                cover = hits / float(count * count)
+            self.setValue(x, y, int(255 * cover + .5))
+        self.pinFixedPlots()
+        # HintedWorld counts the hints below 192 for this; with graded hints
+        # the lattice's own share of sea is the better measure.
+        water = whole = 0.0
+        for x, y, east, south, half_x, half_v, share in spots:
+            water += share * (255 - self.getValue(x, y))
+            whole += share * 255
+        self.waterPercent = int(100.0 * water / whole + .5)
+
+    def pinFixedPlots(self):
+        # The sea lanes and causeways are one plot wide, and the dice are
+        # free between two hints. On the finest lattice that is a plot or
+        # two, which is the room the tables were drawn with, and nothing is
+        # pinned: a strait stays as narrow as the picture has it. On a coarser
+        # lattice a shore can stray far enough to leave a causeway standing
+        # in the sea, or to walk round the end of a lane. So there each fixed
+        # plot also pins the hint nearest to it: to open sea under a lane, to
+        # solid ground under a causeway.
+        # Lanes and causeways step from plot to plot, so the pinned hints
+        # form a chain along the lattice. Between two hints of open sea the
+        # dice cannot reach the waterline, so the seas that part the
+        # continents are at least one lattice cell wide in the fractal
+        # itself; and every causeway stands on a ridge of high ground that
+        # reaches both of its shores. The plots themselves are still laid
+        # over the result.
+        if not self.coarser:
+            return
+        across, up = self.w, self.h
+        if not self.iFlags & CyFractal.FracVals.FRAC_WRAP_X:
+            across -= 1
+        if not self.iFlags & CyFractal.FracVals.FRAC_WRAP_Y:
+            up -= 1
+        for fixed, value in ((self.channels, 0), (self.causeways, 255)):
+            for x, y in fixed:
+                self.setValue(int(x * across / float(self.iNumPlotsX) + .5),
+                              int(y * up / float(self.iNumPlotsY) + .5), value)
+
+    def paintRelief(self):
+        # A hint is the highest of four samples about it, so that a range
+        # narrower than the lattice (Canterlot) cannot slip between two hints.
+        # The same samples, where they fall on land, are a survey of the
+        # picture: each adds its chance of being hills or higher, and of being
+        # a peak, as the classic engine would have had it (see _RELIEF_NOISE).
+        land = high = peak = 0.0
+        spread = 2.0 * _RELIEF_NOISE * (2.0 + self.variation) / 3.0
+        for x, y, east, south, half_x, half_v, share in self.lattice(self.reliefW, self.reliefH):
+            spot = self.spot(east, south)
+            if spot is None:
+                continue
+            top = 0.0
+            for dx, dv in ((-.5, -.5), (.5, -.5), (-.5, .5), (.5, .5)):
+                atlas_x, atlas_v = spot[2] + dx * half_x, spot[3] + dv * half_v
+                crest = self.crestAt(atlas_x, atlas_v)
+                top = max(top, crest)
+                if self.landAt(atlas_x, atlas_v):
+                    land += share
+                    high += share * _between(0.0, .5 + (crest - _RELIEF_HILLS) / spread, 1.0)
+                    peak += share * _between(0.0, .5 + (crest - _RELIEF_PEAK) / spread, 1.0)
+            self.relief[y * self.reliefW + x] = min(255, int(_RELIEF_FLAT + _RELIEF_SPAN * top + .5))
+        if land > 0.0:
+            self.highShare, self.peakShare = high / land, peak / land
+
+    def reliefLine(self, tally, want):
+        # The height that leaves closest to `want` plots above it. tally[h]
+        # counts the land plots whose relief is exactly h.
+        best, line, above = want, 255, 0
+        for height in range(254, -1, -1):
+            above += tally[height + 1]
+            if abs(above - want) < best:
+                best, line = abs(above - want), height
+        return line
+
+    def generatePlotTypes(self):
+        # 1. The subclass draws its seeded noise and reads its tables.
+        # 2. Both lattices are painted from the picture.
+        # 3. CvFractal fills in between the hints. The two calls are
+        #    HintedWorld's own, argument for argument.
+        # 4. The waterline is the height that leaves the picture's share of
+        #    sea below it, moved by the Sea Level option exactly as on a stock
+        #    map: its SeaLevelChange is added in percent of the map.
+        # 5. Each plot: fixed plots first, then the coast fractal, then the
+        #    small isles and lakes. Land notes its height on the relief fractal.
+        # 6. The highest land becomes peaks and the next highest hills, in the
+        #    shares that paintRelief() read off the picture. Basins stay flat
+        #    and a pass is never a peak.
+        # 7. A Rocky climate thickens the ranges (_uplift), as it always did.
+        width, height = self.iNumPlotsX, self.iNumPlotsY
+        self.prepare(width, height)
+        self.paintCoast()
+        self.paintRelief()
+        self.continentsFrac.fracInitHints(width, height, self.coastGrain, self.mapRand,
+                                          self.iFlags, self.data, self.fracXExp, self.fracYExp)
+        self.hillsFrac.fracInitHints(width, height, self.reliefGrain, self.mapRand,
+                                     self.iFlags, self.relief, self.fracXExp, self.fracYExp)
+        percent = max(self.seaLevelMin, min(self.seaLevelMax,
+                                            self.waterPercent + self.seaLevelChange))
+        waterline = self.continentsFrac.getHeightFromPercent(percent)
+        plots = self.plotTypes  # all ocean, from FractalWorld
+        heights = {}        # plot index -> relief, for land that the fractal shapes
+        tally = [0] * 256   # how many of those plots have each relief
+        # Plot indices that may be hills but never a peak: the passes, and
+        # the ground on either side of a causeway, so that an army can always
+        # step off it.
+        gentle = set()
+        for x, y in self.causeways:
+            for dx, dy in _AROUND:
+                if 0 <= x + dx < width and 0 <= y + dy < height:
+                    gentle.add((y + dy) * width + x + dx)
+        for y in range(height):
+            south = 1.0 - (y + 0.5) / height
+            for x in range(width):
+                index = y * width + x
+                if (x, y) in self.causeways:
+                    plots[index] = PlotTypes.PLOT_LAND  # level ground: never a peak
+                    continue
+                if (x, y) in self.channels:
+                    continue
+                spot = self.spot((x + 0.5) / width, south)
+                if spot is None:
+                    continue
+                home, here, atlas_x, atlas_v = spot
+                core = (x, y) in self.cores
+                land = core or self.continentsFrac.getHeight(x, y) > waterline
+                if not land:
+                    # Small islands are below the lattice's notice. As in the
+                    # classic engine they are ovals that move half as far as
+                    # the mainland and keep a one-plot core.
+                    land = _in_biome((home + atlas_x) * .5, (here + atlas_v) * .5, self.isles)
+                if land and not core and _in_biome(atlas_x, atlas_v, self.lakes):
+                    land = False
+                if not land:
+                    continue
+                if _in_biome(home, here, self.basins):
+                    plots[index] = PlotTypes.PLOT_LAND
+                    self.level.add((x, y))
+                    continue
+                relief = self.hillsFrac.getHeight(x, y)
+                heights[index] = relief
+                tally[relief] += 1
+                if _in_biome(atlas_x, atlas_v, self.passes):
+                    gentle.add(index)
+                    self.level.add((x, y))
+        peak_line = self.reliefLine(tally, self.peakShare * len(heights))
+        hills_line = self.reliefLine(tally, self.highShare * len(heights))
+        for index in heights:  # each plot is judged alone, so the order is immaterial
+            if heights[index] > peak_line and index not in gentle:
+                plots[index] = PlotTypes.PLOT_PEAK
+            elif heights[index] > hills_line:
+                plots[index] = PlotTypes.PLOT_HILLS
+            else:
+                plots[index] = PlotTypes.PLOT_LAND
+        climate = _Climate()
+        if climate.hills or climate.peaks:
+            _uplift(plots, width, height, climate, self.level, self.upliftLabel)
+        return plots
+
+
+class KnownHintedWorld(EquusHintedWorld):
+    # The Known World's tables as hints.
+    def prepare(self, width, height):
+        self.warp_x = _noise_grid(18, 19, "Equus coast east-west")
+        self.warp_v = _noise_grid(19, 18, "Equus coast north-south")
+        self.reach_x = .018 * self.variation
+        self.reach_v = .016 * self.variation
+        self.coast = _coast_rows(_SHORES)
+        # The Trottingham strait is a table of water. Here it is part of the
+        # picture, so its banks wander with the coast as the classic engine's
+        # could not; the lanes below keep it open.
+        self.strait = _coast_rows((_TROTTINGHAM_STRAIT,))
+        self.segments = _ridge_segments()
+        isles = []
+        for cx, cv, rx, rv in _ISLES:
+            self.cores.add((int(cx * width), int((1.0 - cv) * height)))
+            isles.append((cx, cv, max(rx - self.sea_shift * .30, .75 / width),
+                          max(rv - self.sea_shift * .30, .75 / height)))
+        self.isles = tuple(isles)
+        self.lakes = ((.414, .333, .017, .010),)   # Saddle Lake
+        self.basins = ((.390, .132, .054, .020),)  # Crystal Empire's inner basin
+        self.passes = _PASSES
+        if _TROTTINGHAM_STRAIT:
+            for path in _TROTTINGHAM_LANES + (_KNOWN_CELESTIAL_SEA,):
+                _trace(self.channels, path, width, height, True, ())
+            self.channels.difference_update(self.cores)  # the Griffish Isles stay
+            if KNOWN_BRIDGE_IS_LAND:
+                _trace(self.causeways, _TROTTINGHAM_BRIDGE, width, height, True, ())
+                self.channels.difference_update(self.causeways)
+        # The classic engine's two reserved crossings: one row of water
+        # between Griffonstone and the Dragon lands, one column between
+        # Equestria and Mount Aris.
+        row = int((1.0 - .467) * height)
+        for x in range(width):
+            if (x + 0.5) / width > .775:
+                self.channels.add((x, row))
+        column = int(.682 * width)
+        for y in range(height):
+            if 1.0 - (y + 0.5) / height > .821:
+                self.channels.add((column, y))
+        self.level = _known_level_ground(width, height)
+        self.level.update(self.causeways)
+
+    def spot(self, east, south):
+        return (east, south,
+                east + self.reach_x * _noise(self.warp_x, east, south),
+                south + self.reach_v * _noise(self.warp_v, east, south))
+
+    def landAt(self, x, v):
+        return _on_land(self.coast, x, v) and not _on_land(self.strait, x, v)
+
+    def crestAt(self, x, v):
+        return _crest(self.segments, x, v)
+
+
+class ExpandedHintedWorld(EquusHintedWorld):
+    # The Expanded world's tables as hints, with its sea room: the lattice is
+    # painted from the picture as _to_atlas() moves it, so the widened seas
+    # are in the hints and the fractal cannot close them.
+    fewest = 32  # a whole world in the frame: twice the Known World's detail
+
+    def prepare(self, width, height):
+        self.warp_x = _noise_grid(30, 21, "Equus expanded coast east-west")
+        self.warp_v = _noise_grid(31, 20, "Equus expanded coast north-south")
+        self.reach_x = .010 * self.variation
+        self.reach_v = self.reach_x * _X_ASPECT
+        self.coast = _coast_rows(_X_SHORES)
+        self.ridges = _expanded_ridges()
+        self.rooms = _sea_rooms()
+        self.channels, self.causeways = _fixed_plots(width, height, self.rooms)
+        for cx, cv in _X_CORES + tuple([isle[:2] for isle in _X_ISLES]):
+            cx, cv = _to_map(self.rooms, cx, cv)
+            self.cores.add((int(cx * width), int((1.0 - cv) * height)))
+        isles = []
+        for cx, cv, rx, rv in _X_ISLES:
+            isles.append((cx, cv, max(rx - self.sea_shift * .30, .75 / width),
+                          max(rv - self.sea_shift * .30 * _X_ASPECT, .75 / height)))
+        self.isles = tuple(isles)
+        self.lakes, self.basins, self.passes = _X_LAKES, _X_BASINS, _X_PASSES
+        self.level = set(self.causeways)
+        self.upliftLabel = "Equus expanded hinted uplift"
+
+    def spot(self, east, south):
+        home = _to_atlas(self.rooms, east, south)
+        if home is None:
+            return None
+        return (home[0], home[1],
+                home[0] + self.reach_x * _noise(self.warp_x, east, south),
+                home[1] + self.reach_v * _noise(self.warp_v, east, south))
+
+    def landAt(self, x, v):
+        return _on_land(self.coast, x, v)
+
+    def crestAt(self, x, v):
+        return _expanded_crest(self.ridges, x, v)
+# XANA 2026-11-29 END: the HintedWorld engine (branch PyEquusHintedWorld).

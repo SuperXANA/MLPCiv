@@ -8,6 +8,13 @@ coasts, relief and terrain are what the script computes. Forests and jungles
 are only indicative: the game draws them from its own fractals, the harness
 from a simple pattern. Use it to see what an edit to the atlas tables does.
 
+The HintedWorld engine runs on AdvCiv 1.14's own CvMapGeneratorUtil.py and a
+port of its CvFractal (tests/civ_fractal.py), so its coasts are made the way
+the game makes them. The dice are the harness's, though: a seed here does not
+give the map that the same seed gives in the game.
+
+    engine     0 HintedWorld fractal (as in Custom Game, the default),
+               1 Painted atlas
     world      0 Equestria "Known World", 1 Equestria "Expanded"
     size       0 Duel ... 5 Huge, 6 XXL
     variation  0 Subtle, 1 Standard, 2 Lively
@@ -26,11 +33,11 @@ GROUND = {10: ".", 11: ",", 12: ":", 13: "-", 14: "*"}
 FEATURES = {30: "~", 31: "j", 32: "f"}
 
 
-def preview(world, size, variation, sea, seed, straits, climate=0):
+def preview(world, size, variation, sea, seed, straits, climate=0, engine=0):
     def tweak(module):
         if straits:
             module.EXPANDED_BRIDGES_ARE_LAND = False
-    options = (0, variation, world)
+    options = (0, variation, world, engine)
     cells = harness.cells_for(size, options)
     width, height = cells[0] * 4, cells[1] * 4
     plots, terrains, features = harness.generate(
@@ -66,9 +73,10 @@ def main():
     parser.add_argument("--seed", type=int, default=1234)
     parser.add_argument("--straits", action="store_true")
     parser.add_argument("--climate", type=int, default=0, choices=range(5))
+    parser.add_argument("--engine", type=int, default=0, choices=(0, 1))
     args = parser.parse_args()
     picture, summary = preview(args.world, args.size, args.variation, args.sea,
-                               args.seed, args.straits, args.climate)
+                               args.seed, args.straits, args.climate, args.engine)
     print(picture)
     print(summary)
 

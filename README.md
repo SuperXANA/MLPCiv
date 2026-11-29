@@ -18,6 +18,81 @@ The option is the third row of the script's `CvMapOptions` table, so World Wrap
 and Atlas variation keep their positions and defaults. A game whose stored
 options have no third entry is a Known World game.
 
+## Two landmass engines
+
+A fourth map option, **Landmass engine**, chooses what draws the coasts and the
+relief. Both engines read the same atlas tables; terrain, forests, climates and
+the straits and causeways are the same code either way.
+
+| Choice | What draws the land |
+| --- | --- |
+| HintedWorld fractal (first in the list, so Custom Game offers it) | The game's own fractal generator, handed the atlas as a lattice of hints through `CvMapGeneratorUtil.HintedWorld`, the way Pangaea's Solid shoreline uses it |
+| Painted atlas | The engine that was verified in the game, untouched: every plot is read straight off the shore tables |
+
+**The HintedWorld engine is a draft. It has not yet been seen in the game.**
+It runs here under CPython 2.4.6 against AdvCiv 1.14's own
+`CvMapGeneratorUtil.py` and a line-for-line port of its `CvFractal.cpp`, which
+is as close as a test bench gets; see [what to look for in the
+game](docs/Equus_Runtime_Verification.md#the-hintedworld-engine-first-run-in-the-game).
+A game that stores no fourth option (one set up before this revision) is drawn
+by the painted atlas.
+
+![Both worlds at Huge under each engine, from the test harness](docs/equus_hinted_preview.png)
+
+* **A hint is a pinned height, not a tile.** `CvFractal` builds its height map
+  by midpoint displacement from a coarse lattice of points. `fracInitHints()`
+  takes that lattice from the script: one byte per point. The generator is free
+  only *between* the points, where it adds up to 64, then 32, then 16. The
+  lattice has a power of two of intervals each way, so "smaller and smaller
+  blocks" means halving the spacing, down to one hint every plot or two.
+* **Two lattices are read off the atlas.** The *coast* lattice holds, for each
+  point, the share of its cell that the shore tables cover (0 open sea, 255
+  inland); the coastline forms where those hints cross the waterline, and the
+  dice move it by less than one lattice spacing. The *relief* lattice holds
+  the crest of the nearest painted range and feeds the hills fractal, so the
+  Crystal Mountains and Canterlot stand where the picture has them. How much of
+  the land is hills and peaks is worked out from the picture; the fractal only
+  chooses which plots.
+* **Atlas variation is the size of the blocks.** Subtle uses the finest
+  lattice the map allows, Standard halves it and Lively halves it again,
+  wherever the map can afford that. The classic smooth warp is kept too.
+
+  | Lattice intervals (east-west x north-south) | Duel | Tiny | Small | Standard | Large | Huge | XXL |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Known World, Subtle | 16x16 | 32x32 | 32x32 | 32x32 | 32x32 | 64x64 | 64x64 |
+  | Known World, Standard | 16x16 | 16x16 | 16x16 | 16x16 | 16x16 | 32x32 | 32x32 |
+  | Known World, Lively | 16x16 | 16x16 | 16x16 | 16x16 | 16x16 | 16x16 | 16x16 |
+  | Expanded, Subtle | 16x16 | 32x16 | 32x32 | 64x32 | 64x32 | 64x64 | 64x64 |
+  | Expanded, Standard and Lively | 16x16 | 32x16 | 32x32 | 32x16 | 32x16 | 32x32 | 32x32 |
+
+  The Expanded world never goes below 32 intervals along its longer side:
+  measured over some hundreds of maps, a coarser lattice drowns Manehattan,
+  Klugetown and the Lost Lagoon on its smaller sizes.
+* **One-plot features are laid over the fractal.** A fractal cannot promise
+  anything a plot wide, so the sea lanes, causeways, land links, island cores,
+  lakes, basins and passes come from the same tables as before, after the
+  fractal has answered. On a halved lattice each lane and causeway plot also
+  pins the hint nearest to it, so that the fractal itself keeps the sea open or
+  the ground solid there.
+* **Sea level** moves the waterline as on a stock map: Low bares about eight
+  points of the map and High drowns about six. That is what the painted
+  Expanded world does already; the painted Known World moves about two.
+* **World wrap.** The fractal knits a wrapping map's opposite edges together
+  over the last lattice interval, where the painted atlas simply butts them.
+  The Known World loses a little of its northern rim to that on a Toroid.
+
+To compare the engines without launching the game:
+
+```sh
+python3 tests/preview_equus.py --world 0 --size 5 --seed 7 --engine 0
+python3 tests/preview_equus.py --world 0 --size 5 --seed 7 --engine 1
+```
+
+The dials are at the head of the engine's block in `Equus.py`:
+`_HINT_COARSER` (halvings for Subtle, Standard and Lively; `(0, 0, 0)` keeps
+every setting on the finest lattice), `_HINT_SPACING`, each world's `fewest`,
+and the three `_RELIEF_` numbers.
+
 ## The Known World's three continents
 
 The original script ran land across the whole top of the map, so Equestria and
@@ -160,7 +235,11 @@ EQUUS_PYTHON24=/path/to/python2.4 python3 tests/check_equus.py
 
 The first command uses Python 3 host test doubles. The second must be run with
 an actual Python 2.4 interpreter; the game script itself requires no Python 3
-tools or third-party dependencies. The third also asks that interpreter for a
+tools or third-party dependencies. For the HintedWorld engine both run
+`tests/fixtures/CvMapGeneratorUtil_advc114.py`, which is AdvCiv 1.14's
+`Assets/Python/CvMapGeneratorUtil.py` byte for byte, with
+`tests/civ_fractal.py`, a port of its `CvFractal.cpp`, standing in for the
+game's `CyFractal`. The third also asks that interpreter for a
 checksum of each map and compares it with the Python 3 run, so that the two
 cannot disagree about a single plot. `tests/fixtures/Equus_02add351.py` is the
 pinned, uninstrumented Known World source for equivalence checks, not an

@@ -9,6 +9,10 @@ the DLL, actual feature utility implementation, map selection or save loading.
 Both atlases are generated: the Known World under the Temperate climate is
 compared with the pinned baseline, the Expanded world with itself (diagnostics
 off and on), and then both worlds once under every other climate.
+The HintedWorld engine then draws both worlds at every size, and once under
+every other climate. For it the real CvMapGeneratorUtil.py of AdvCiv 1.14
+(tests/fixtures) is executed as it stands, and CyFractal is the port of
+CvFractal.cpp in tests/civ_fractal.py.
 With --digests the script instead prints one checksum per generated map, for
 tests/check_equus.py to compare with its own Python 3 run of the same script.
 """
@@ -18,7 +22,11 @@ import types
 from StringIO import StringIO
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tests'))
+import civ_fractal
+
 KNOWN, EXPANDED = 0, 1  # choices of the "Alternative Universe Expansions" option
+HINTED, ATLAS = 0, 1    # choices of the "Landmass engine" option
 WORLD_SIZES = (((7, 8), (10, 10), (12, 13), (16, 17), (19, 20), (24, 26), (30, 31)),
                ((9, 6), (12, 8), (16, 11), (20, 14), (24, 16), (30, 21), (37, 25)))
 TERRAINS = ['GRASS', 'PLAINS', 'DESERT', 'TUNDRA', 'SNOW']
@@ -76,6 +84,19 @@ class Fractal:
     def getHeight(self, x, y): return (x * 131 + y * 73 + self.salt) % 256
 
 
+class GameOptionTypes:
+    GAMEOPTION_TRUE_STARTS = 0
+
+
+def shuffle(count, rand):
+    # CvUtil.shuffle, which is CvRandom::shuffle in the DLL.
+    order = range(count)
+    for index in xrange(count):
+        other = rand.get(count - index, None) + index
+        order[index], order[other] = order[other], order[index]
+    return order
+
+
 class Environment:
     def __init__(self, size, options=(0, 1, KNOWN), sea=1, climate=0):
         self.climate = climate
@@ -93,6 +114,15 @@ class Environment:
     def getSeaLevel(self): return self.sea
     def plot(self, x, y): return self.plots[y * self.width + x]
     def getGame(self): return self
+    def getMap(self): return self
+    def isOption(self, option): return False  # no True Starts
+    def isWrapX(self): return self.getCustomMapOption(0) in (1, 2)
+    def isWrapY(self): return self.getCustomMapOption(0) == 2
+    def getMapFractalFlags(self):  # CvMap::getMapFractalFlags
+        flags = 0
+        if self.isWrapX(): flags |= civ_fractal.FracVals.FRAC_WRAP_X
+        if self.isWrapY(): flags |= civ_fractal.FracVals.FRAC_WRAP_Y
+        return flags
     def getMapRand(self): return self
     def getSeaLevelInfo(self, sea): return self
     def getSeaLevelChange(self): return (-8, 0, 6)[self.sea]  # AdvCiv 1.14 XML
@@ -118,8 +148,18 @@ class Environment:
         extension.CyGlobalContext = lambda: environment
         extension.CyTranslator = lambda: environment
         extension.CyMap = lambda: environment
+        extension.CyGame = lambda: environment
         extension.PlotTypes = PlotTypes
+        extension.CyFractal = civ_fractal.CyFractal
+        extension.GameOptionTypes = GameOptionTypes
+        helpers = types.ModuleType('CvUtil')
+        helpers.shuffle = shuffle
+        sys.modules['CvPythonExtensions'] = extension
+        sys.modules['CvUtil'] = helpers
+        # AdvCiv 1.14's own utility module, executed as the game executes it.
         utility = types.ModuleType('CvMapGeneratorUtil')
+        execfile(os.path.join(ROOT, 'tests', 'fixtures', 'CvMapGeneratorUtil_advc114.py'),
+                 utility.__dict__)
         class FeatureGenerator:
             def __init__(self):
                 self.iGridW, self.iGridH = environment.width, environment.height
@@ -135,8 +175,9 @@ class Environment:
                         self.addIceAtPlot(plot, x, y, latitude)
                         self.addJunglesAtPlot(plot, x, y, latitude)
                         self.addForestsAtPlot(plot, x, y, latitude)
+        # Its FeatureGenerator needs the game's feature XML; the stand-in
+        # above takes its place, as it always has in this check.
         utility.FeatureGenerator = FeatureGenerator
-        sys.modules['CvPythonExtensions'] = extension
         sys.modules['CvMapGeneratorUtil'] = utility
         module = types.ModuleType('equus_python24_check')
         # execfile performs real Python 2.4 parsing, compilation and execution.
@@ -145,13 +186,17 @@ class Environment:
         return module
 
 
-def run(path, size, diagnostics, atlas=None, climate=0, strait=True, bridge=False):
+def run(path, size, diagnostics, atlas=None, climate=0, strait=True, bridge=False,
+        engine=None):
     # atlas None: a game stored before the third option existed (two options).
     # strait False: empty the Known World's Trottingham strait table, which
     # gives the land bridge of the pinned baseline.
     # bridge True: lay the Known World's causeway across the strait.
+    # engine None: a game stored before the fourth option existed, which the
+    # painted atlas draws. HINTED: the fractal engine.
     options = (size % 3, size % 3)
     if atlas is not None: options = options + (atlas,)
+    if engine is not None: options = options + (engine,)
     environment = Environment(size, options, size % 3, climate)
     module = environment.load(path, diagnostics)
     if not strait: module._TROTTINGHAM_STRAIT = ()
@@ -279,11 +324,43 @@ def main():
     assert rocky[0] != plain[0], 'No causeway under Rocky'
     if digests:
         print('digest %d 2 2 2 2 3 1 %s' % (KNOWN, map_digest(rocky)))
+    # The HintedWorld engine: both worlds at every size (which also takes it
+    # through every wrap, variation and sea level), then every other climate.
+    hinted = 0
+    for atlas in (KNOWN, EXPANDED):
+        cases = [(size, 0) for size in xrange(len(WORLD_SIZES[atlas]))]
+        cases += [((climate + atlas) % len(WORLD_SIZES[atlas]), climate)
+                  for climate in xrange(1, len(CLIMATES))]
+        for size, climate in cases:
+            painted, unused = run(installed, size, False, atlas, climate, engine=ATLAS)
+            stored, unused = run(installed, size, False, atlas, climate)
+            assert painted == stored, 'Naming the painted atlas changed its map'
+            disabled, quiet = run(installed, size, False, atlas, climate, engine=HINTED)
+            enabled, logs = run(installed, size, True, atlas, climate, engine=HINTED)
+            assert disabled == enabled, 'Diagnostics changed a hinted world'
+            assert quiet == '', 'Disabled logger wrote output'
+            check_logs(logs)
+            plots, terrains, features, calls = disabled
+            assert plots != painted[0], 'The fractal engine drew the painted atlas'
+            # Only a sanity band here: the fractal engine answers Sea Level
+            # as a stock map does, by points of the whole map, and on a
+            # wrapping map it knits the picture's opposite edges together.
+            # tests/check_equus.py compares the shares closely.
+            land = len([plot for plot in plots if plot]) / float(len(plots))
+            assert 0.40 < land < 0.75, (atlas, size, climate, land)
+            assert PlotTypes.PLOT_PEAK in plots and PlotTypes.PLOT_HILLS in plots
+            assert 'Fractal Gen 2' in [label for upper, label, result in calls]
+            hinted += 4
+            if digests:
+                print('hinted %d %d %d %d %d %d %s' % (atlas, size, size % 3, size % 3, size % 3,
+                                                       climate, map_digest(disabled)))
     if not digests:
         print('CPython %s: Known World 7 sizes x baseline, three with the strait table emptied, '
               'strait off/on, causeway off/on; Expanded 7 sizes x off/on; 5 other climates x '
               '2 worlds x temperate/off/on; the causeway under Rocky: 102 generation passes '
-              'OK (Civ stubs).' % sys.version.split()[0])
+              'OK (Civ stubs). HintedWorld engine: %d more passes OK, on AdvCiv 1.14\'s own '
+              'CvMapGeneratorUtil.py and a port of its CvFractal.' %
+              (sys.version.split()[0], hinted))
 
 
 if __name__ == '__main__':

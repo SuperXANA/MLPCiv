@@ -206,6 +206,83 @@ API that the Known World, already seen running in the game, does not call.
 * Place names in the table comments were read from a 1,500-pixel picture.
   Several small ones are best guesses.
 
+## The HintedWorld engine (November 29, 2026)
+
+Branch `PyEquusHintedWorld` adds a second way to draw the land, chosen with a
+fourth map option, **Landmass engine**. It has not been run in the game.
+
+**Scope.** The painted atlas is untouched: `CvMapOptions` gained a row,
+`generatePlotTypes` one branch, and `_diagnostic_begin` two lines; every other
+definition that existed is the same syntax tree as before, and a game with
+three stored options draws the same map, plot for plot and die for die, as a
+game that names "Painted atlas". The new engine is one block at the end of the
+script: `EquusHintedWorld`, a subclass of `CvMapGeneratorUtil.HintedWorld`,
+with `KnownHintedWorld` and `ExpandedHintedWorld` under it. It reuses the atlas
+tables, `_coast_rows`/`_on_land`, the ridge tables, sea room, `_trace`,
+`_fixed_plots` and `_uplift`; terrain, features and climates are shared code.
+One table is new, `_KNOWN_CELESTIAL_SEA`: a sea lane down the Known World's
+Celestial Sea, which only this engine uses.
+
+**How it was checked.** Neither harness imitates `HintedWorld`. Both execute
+`tests/fixtures/CvMapGeneratorUtil_advc114.py`, which is AdvCiv 1.14's
+`Assets/Python/CvMapGeneratorUtil.py` (git blob `08c4c7f8`, pinned by a test);
+Python 3 compiles it after turning its six `print` statements into calls and
+giving `/` its Python 2 meaning, and CPython 2.4.6 executes it as it stands.
+`CyFractal` is `tests/civ_fractal.py`, a port of `CvFractal.cpp` from the same
+commit that keeps its statement order, integer arithmetic and order of random
+draws. The dice are the harness's own generator, so a seed here is not the
+game's map for that seed.
+
+**Results.**
+
+* `python3 tests/check_equus.py`: 45 tests pass (one is skipped without
+  `EQUUS_PYTHON24`). The 33 earlier ones assert what they did, except that
+  the options test now covers four options.
+* CPython 2.4.6, `tests/check_python24.py`: the 102 earlier generation passes,
+  and 96 with the fractal engine (both worlds at every size, which takes it
+  through every wrap, variation and sea level, and once under each other
+  climate). With `EQUUS_PYTHON24` set, the Python 3 run compared 24 of those
+  maps with CPython 2.4.6 by checksum: identical.
+* Geography, fractal engine, final settings: 756 Known World maps (7 sizes, 3
+  variations, 3 sea levels, 6 seeds, causeway off and on) with no failure of
+  the three-continent survey. 630 Expanded maps (5 seeds, bridges as causeways
+  and as straits): 628 with nothing to report; in one seed at Standard size,
+  under the Lively variation with a high sea, Yakyakistan's plain lay more
+  than a plot from land.
+  No mainland touched another, no causeway failed and no sea was closed to
+  ships in any of them.
+* Shares at normal sea level, Flat wrap, against the painted atlas, over
+  every size and variation of both worlds: land within 3 points of the map,
+  hills within 3.5 points of the land and peaks within 1.5 (Duel maps, with a
+  few hundred land plots, aside; the test allows 4, and 6 on Duel).
+
+**Known limits.**
+
+* *Never run in the game.* See [the first-run
+  list](Equus_Runtime_Verification.md#the-hintedworld-engine-first-run-in-the-game);
+  the exponents other than 7 and 6 are the part no stock script exercises.
+* *The lattice is a power of two.* Its spacing therefore varies with the map
+  size, from 1.2 to 2.5 plots on the finest lattice. A feature narrower than
+  the spacing is carried by the overlays or not at all: the painted
+  Trottingham strait is as wide as the picture has it on a Huge map and
+  mostly its one-plot lane on a Standard one.
+* *Coarse lattices cost named places.* Halving the lattice below each world's
+  `fewest` was measured and rejected: on the Expanded world's Duel to Small
+  sizes the pinned sea lanes drown Manehattan, Klugetown and the Lost Lagoon
+  in a large share of maps. This is why Standard and Lively do not differ on
+  some sizes.
+* *Guarantees are the overlays', as before.* The fractal engine keeps the
+  continents apart because the lanes are laid over it, not because the fractal
+  cannot join them. A lane or link drawn for the painted coast assumes the
+  shore is within a plot or two of the picture; on a halved lattice the pinned
+  hints stand in for that. A new lane added to the tables should be checked
+  under both engines.
+* *Wrapping maps.* The fractal blends the picture's opposite edges over one
+  lattice interval; on a Toroid the Known World's land share falls by up to 6
+  points of the map at the coarsest lattice.
+* *Sea level in the Known World* is stronger than under the painted atlas
+  (about 7 points of the map against 2).
+
 ## Runtime follow-up
 
 See [Equus runtime verification](Equus_Runtime_Verification.md) for the
