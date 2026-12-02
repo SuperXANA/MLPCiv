@@ -1996,7 +1996,7 @@
 		</SoundData>
 		<SoundData>
 			<SoundID>DIPLO_OPALINE_INTRO1</SoundID>
-			<Filename>Sounds/Diplomacy/Fire Emblem Genealogy of the Holy War - Reorchestrated - Emperor Arvis</Filename>
+			<Filename>Sounds/Diplomacy/Fire Emblem The Binding Blade - Remastered - Distant Lands</Filename>
 			<LoadType>STREAMED</LoadType>
 			<bIsCompressed>1</bIsCompressed>
 			<bInGeneric>1</bInGeneric>
@@ -2031,14 +2031,14 @@
 		</SoundData>
 		<SoundData>
 			<SoundID>DIPLO_OPALINE2</SoundID>
-			<Filename>Sounds/Diplomacy/Baten Kaitos Eternal Wings and the Lost Ocean - Imperial Dynamics</Filename>
+			<Filename>Sounds/Diplomacy/Fire Emblem Awakening - Divine Decree CUT</Filename>
 			<LoadType>STREAMED</LoadType>
 			<bIsCompressed>1</bIsCompressed>
 			<bInGeneric>1</bInGeneric>
 		</SoundData>
 		<SoundData>
 			<SoundID>DIPLO_OPALINE3</SoundID>
-			<Filename>Sounds/Diplomacy/Fire Emblem Three Houses - Dwellings of the Ancient Gods ~Rain~</Filename>
+			<Filename>Sounds/Diplomacy/Fire Emblem The Blazing Blade - Remastered - Kingdom of Bern</Filename>
 			<LoadType>STREAMED</LoadType>
 			<bIsCompressed>1</bIsCompressed>
 			<bInGeneric>1</bInGeneric>
@@ -2073,7 +2073,7 @@
 		</SoundData>
 		<SoundData>
 			<SoundID>DIPLO_ZT1</SoundID>
-			<Filename>Sounds/Diplomacy/Fire Emblem Blazing Blade - Remastered - Scars of the Scouring</Filename>
+			<Filename>Sounds/Diplomacy/Fire Emblem The Blazing Blade - Remastered - Scars of the Scouring</Filename>
 			<LoadType>STREAMED</LoadType>
 			<bIsCompressed>1</bIsCompressed>
 			<bInGeneric>1</bInGeneric>
@@ -2088,6 +2088,55 @@
 		<SoundData>
 			<SoundID>DIPLO_ZT3</SoundID>
 			<Filename>Sounds/Diplomacy/Kirby 64 The Crystal Shards - Zero Two Battle with Lyrics CUT SLOW</Filename>
+			<LoadType>STREAMED</LoadType>
+			<bIsCompressed>1</bIsCompressed>
+			<bInGeneric>1</bInGeneric>
+		</SoundData>
+		<SoundData>
+			<SoundID>DIPLO_MW_INTRO1</SoundID>
+			<Filename>Sounds/Diplomacy/Final Fantasy XV - In the Light of the Crystal</Filename>
+			<LoadType>STREAMED</LoadType>
+			<bIsCompressed>1</bIsCompressed>
+			<bInGeneric>1</bInGeneric>
+		</SoundData>
+		<SoundData>
+			<SoundID>DIPLO_MW_INTRO2</SoundID>
+			<Filename>Sounds/Diplomacy/Final Fantasy XVI - Land of Eikons ~Reprise~</Filename>
+			<LoadType>STREAMED</LoadType>
+			<bIsCompressed>1</bIsCompressed>
+			<bInGeneric>1</bInGeneric>
+		</SoundData>
+		<SoundData>
+			<SoundID>DIPLO_MW_INTRO_WAR1</SoundID>
+			<Filename>Sounds/Diplomacy/Valkyrie Profile 2 - Raid The Mighty Force CUT</Filename>
+			<LoadType>STREAMED</LoadType>
+			<bIsCompressed>1</bIsCompressed>
+			<bInGeneric>1</bInGeneric>
+		</SoundData>
+		<SoundData>
+			<SoundID>DIPLO_MW_INTRO_WAR2</SoundID>
+			<Filename>Sounds/Diplomacy/Fire Emblem Shadow Dragon - Remastered - With Heads Held High</Filename>
+			<LoadType>STREAMED</LoadType>
+			<bIsCompressed>1</bIsCompressed>
+			<bInGeneric>1</bInGeneric>
+		</SoundData>
+		<SoundData>
+			<SoundID>DIPLO_MW1</SoundID>
+			<Filename>Sounds/Diplomacy/Baten Kaitos Origins - Ancient Hometown</Filename>
+			<LoadType>STREAMED</LoadType>
+			<bIsCompressed>1</bIsCompressed>
+			<bInGeneric>1</bInGeneric>
+		</SoundData>
+		<SoundData>
+			<SoundID>DIPLO_MW2</SoundID>
+			<Filename>Sounds/Diplomacy/Fire Emblem The Blazing Blade - Remastered - Archsage Athos</Filename>
+			<LoadType>STREAMED</LoadType>
+			<bIsCompressed>1</bIsCompressed>
+			<bInGeneric>1</bInGeneric>
+		</SoundData>
+		<SoundData>
+			<SoundID>DIPLO_MW3</SoundID>
+			<Filename>Sounds/Diplomacy/Final Fantasy XVI - Distant Worlds OT CUT</Filename>
 			<LoadType>STREAMED</LoadType>
 			<bIsCompressed>1</bIsCompressed>
 			<bInGeneric>1</bInGeneric>
@@ -2367,7 +2416,7 @@
 		</SoundData>
 		<SoundData>
 			<SoundID>DIPLO_ULTIMATEDARKMATTER_WAR2</SoundID>
-			<Filename>Sounds/Diplomacy/Fire Emblem The Blazing Blade Remastered - Everything into the Dark</Filename>
+			<Filename>Sounds/Diplomacy/Fire Emblem The Blazing Blade - Remastered - Everything into the Dark</Filename>
 			<LoadType>STREAMED</LoadType>
 			<bIsCompressed>1</bIsCompressed>
 			<bInGeneric>1</bInGeneric>
@@ -3411,6 +3460,27 @@
 		<SoundData>
 			<SoundID>DIPLO_ZT_WAR3</SoundID>
 			<Filename>Sounds/Diplomacy/Kirby Air Raiders - Incomplete Zero Two Battle with Lyrics CUT</Filename>
+			<LoadType>STREAMED</LoadType>
+			<bIsCompressed>1</bIsCompressed>
+			<bInGeneric>1</bInGeneric>
+		</SoundData>
+		<SoundData>
+			<SoundID>DIPLO_MW_WAR1</SoundID>
+			<Filename>Sounds/Diplomacy/Fire Emblem Engage - Salvation and Loss</Filename>
+			<LoadType>STREAMED</LoadType>
+			<bIsCompressed>1</bIsCompressed>
+			<bInGeneric>1</bInGeneric>
+		</SoundData>
+		<SoundData>
+			<SoundID>DIPLO_MW_WAR2</SoundID>
+			<Filename>Sounds/Diplomacy/Final Fantasy XVI - Army of One ~The Einherjar~</Filename>
+			<LoadType>STREAMED</LoadType>
+			<bIsCompressed>1</bIsCompressed>
+			<bInGeneric>1</bInGeneric>
+		</SoundData>
+		<SoundData>
+			<SoundID>DIPLO_MW_WAR3</SoundID>
+			<Filename>Sounds/Diplomacy/Alternate Equestria - Alicornae</Filename>
 			<LoadType>STREAMED</LoadType>
 			<bIsCompressed>1</bIsCompressed>
 			<bInGeneric>1</bInGeneric>
