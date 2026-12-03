@@ -138,6 +138,14 @@ class World:
         self.width, self.height = width, height
         self.options, self.sea, self.climate = options, sea, climate
         self.plots = [Plot() for unused in range(width * height)]
+        # The DLL's world fade. An instance attribute, so that a test can
+        # delete it to stand for a DLL that does not have the function.
+        self.fades = []
+        self.applyWorldPlotChangeAxis = self._fade
+
+    def _fade(self, axis, percent):
+        self.fades.append((axis, percent))
+        return 1000 + axis  # the DLL returns the number of plots changed
 
     def getGridWidth(self):
         return self.width
@@ -214,6 +222,10 @@ class Environment:
         self.integer_divisions = 0
         self.world = World(width, height, options, sea, climate)
         self.rand = MapRand(seed)
+        # The ages that the mod's CIV4PlotChangeAxisInfos.xml defines, in order
+        self.axes = ["PLOT_CHANGE_AXIS_WINDIGO_WINTER",
+                     "PLOT_CHANGE_AXIS_DAYBREAKERS_NOON",
+                     "PLOT_CHANGE_AXIS_EVERFREE_OVERGROWTH"]
         self.extensions = types.ModuleType("CvPythonExtensions")
         self.extensions.PlotTypes = PlotTypes
         self.extensions.CyMap = lambda: self.world
@@ -264,6 +276,10 @@ class Environment:
             if key in names:
                 return names.index(key)
             return -1
+        if key.startswith("PLOT_CHANGE_AXIS_"):
+            if key in self.axes:
+                return self.axes.index(key)
+            return -1  # as the game does for a type that no XML defines
         return TERRAINS[key]
 
     def getText(self, label, args):
@@ -535,6 +551,9 @@ class EquusChecks(unittest.TestCase):
                     "KnownClimateFeatureGenerator"}
         strait = {"_TROTTINGHAM_STRAIT", "_TROTTINGHAM_LANES", "KNOWN_BRIDGE_IS_LAND",
                   "_TROTTINGHAM_BRIDGE", "_GRIFFISH_ISLES", "_known_strait"}
+        ages = {"WORLD_AGE", "AGE_HARMONY", "AGE_WINDIGO", "AGE_DAYBREAKER",
+                "AGE_EVERFREE", "AGE_RANDOM", "_WORLD_AGE_AXES",
+                "WORLD_AGE_TURNS_PERCENT", "_world_age", "applyStartingPlotChanges"}
         def key(node):
             if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
                 return node.name
@@ -553,7 +572,7 @@ class EquusChecks(unittest.TestCase):
                 self.assertEqual(ast.dump(original), ast.dump(node), name)
         added = set(current) - {key(node) for node in baseline.body}
         tables = {name for name in added if name.startswith("_X_")}
-        self.assertEqual(added - tables, diagnostics | expansion | climates | strait)
+        self.assertEqual(added - tables, diagnostics | expansion | climates | strait | ages)
         self.assertGreater(len(tables), 20)
 
     def test_install_layout(self):
@@ -579,14 +598,14 @@ class EquusChecks(unittest.TestCase):
         for wrap, variation, atlas in itertools.product(range(3), range(3), range(2)):
             env = Environment(options=(wrap, variation, atlas))
             module = env.load(INSTALLED)
-            self.assertEqual(module.getNumCustomMapOptions(), 3)
+            self.assertEqual(module.getNumCustomMapOptions(), 4)
             self.assertEqual(module.getWrapX(), wrap != 0)
             self.assertEqual(module.getWrapY(), wrap == 2)
             self.assertEqual(module._variation(), (0.5, 1.0, 1.5)[variation])
             self.assertEqual(module._expanded(), atlas == EXPANDED)
-            for index, choices in enumerate((3, 3, 2)):
+            for index, choices in enumerate((3, 3, 2, 5)):
                 self.assertEqual(module.getNumCustomMapOptionValues([index]), choices)
-                self.assertEqual(module.getCustomMapOptionDefault([index]), (0, 1, 0)[index])
+                self.assertEqual(module.getCustomMapOptionDefault([index]), (0, 1, 0, 0)[index])
                 self.assertFalse(module.isRandomCustomMapOption([index]))
                 self.assertTrue(module.getCustomMapOptionName([index]))
                 for choice in range(choices):
@@ -598,6 +617,84 @@ class EquusChecks(unittest.TestCase):
                          'Equestria "Known World"')
         self.assertEqual(module.getCustomMapOptionDescAt([2, module.EXPANDED_WORLD]),
                          'Equestria "Expanded"')
+        # The fourth row is new; the first three keep their places and defaults.
+        self.assertEqual(module.WORLD_AGE, 3)
+        self.assertEqual(module.getCustomMapOptionName([3]), "Age of the World")
+        self.assertEqual([module.getCustomMapOptionDescAt([3, choice]) for choice in range(5)],
+                         ["Harmony (no magical climate)", "Windigo Winter",
+                          "Daybreaker's Noon", "Everfree Overgrowth", "Random"])
+
+    def test_age_of_the_world(self):
+        """applyStartingPlotChanges hands the chosen age to the DLL in one
+        call, and does nothing at all for Harmony. The DLL does the rest; this
+        harness cannot say anything about what the DLL then does."""
+        def run(options, seed=1234, prepare=None):
+            env = Environment(options=options, seed=seed)
+            module = env.load(INSTALLED)
+            if prepare:
+                prepare(env, module)
+            return env, module, module.applyStartingPlotChanges()
+        ages = (None, "PLOT_CHANGE_AXIS_WINDIGO_WINTER", "PLOT_CHANGE_AXIS_DAYBREAKERS_NOON",
+                "PLOT_CHANGE_AXIS_EVERFREE_OVERGROWTH")
+        for atlas in (KNOWN, EXPANDED):
+            for choice, key in enumerate(ages):
+                env, module, result = run((0, 1, atlas, choice))
+                self.assertEqual(env.rand.calls, [])  # a named age rolls no dice
+                if key is None:
+                    self.assertEqual((env.world.fades, result), ([], 0))
+                else:
+                    axis = env.axes.index(key)
+                    self.assertEqual(env.world.fades, [(axis, 100)])
+                    self.assertEqual(result, 1000 + axis)
+        # Random: one roll of the map's dice among Harmony and the three ages.
+        seen = set()
+        for seed in range(40):
+            env, module, result = run((0, 1, KNOWN, 4), seed=seed)
+            self.assertEqual(module.AGE_RANDOM, 4)
+            self.assertEqual([(upper, label) for upper, label, unused in env.rand.calls],
+                             [(4, "Equus age of the world")])
+            rolled = env.rand.calls[0][2]
+            seen.add(rolled)
+            if rolled == 0:
+                self.assertEqual(env.world.fades, [])
+            else:
+                self.assertEqual(env.world.fades, [(env.axes.index(ages[rolled]), 100)])
+            # The same seed rolls the same age, as a network game needs.
+            self.assertEqual(run((0, 1, KNOWN, 4), seed=seed)[0].world.fades, env.world.fades)
+        self.assertEqual(seen, {0, 1, 2, 3})
+        # A game whose stored options hold no fourth entry is a Harmony game,
+        # and so is one with a value that this script does not know.
+        for options in ((0, 1), (0, 1, EXPANDED), (0, 1, KNOWN, 9), (0, 1, KNOWN, -1)):
+            self.assertEqual(run(options)[0].world.fades, [])
+        # The stage lengths can be scaled from the script.
+        def longer(env, module):
+            module.WORLD_AGE_TURNS_PERCENT = 150
+        self.assertEqual(run((0, 1, KNOWN, 1), prepare=longer)[0].world.fades, [(0, 150)])
+        # Installed without the mod's XML: the age is unknown, nothing happens.
+        def no_xml(env, module):
+            del env.axes[:]
+        env, module, result = run((0, 1, KNOWN, 2), prepare=no_xml)
+        self.assertEqual((env.world.fades, result), ([], 0))
+        # Installed with a DLL that lacks the function: nothing happens either.
+        def old_dll(env, module):
+            del env.world.applyWorldPlotChangeAxis
+        env, module, result = run((0, 1, KNOWN, 3), prepare=old_dll)
+        self.assertEqual((env.world.fades, result), ([], 0))
+        # "Random" is the last label, and every other label has an entry.
+        self.assertEqual(len(module._WORLD_AGE_AXES), module.AGE_RANDOM)
+        self.assertEqual(module.getNumCustomMapOptionValues([module.WORLD_AGE]),
+                         len(module._WORLD_AGE_AXES) + 1)
+        self.assertEqual(module._WORLD_AGE_AXES, ages)
+
+    def test_age_of_the_world_leaves_the_map_alone(self):
+        """The option only matters after generation: the same seed draws the
+        same map under every age, so the world that an age fades into is the
+        one the other options describe."""
+        for atlas in (KNOWN, EXPANDED):
+            maps = [generate(INSTALLED, options=(0, 1, atlas, age), seed=77)
+                    for age in range(5)]
+            for other in maps[1:]:
+                self.assertEqual(other, maps[0])
         for invalid in (-1, 3, 999):
             module = Environment(options=(invalid, invalid, invalid)).load(INSTALLED)
             self.assertEqual([module._option(index) for index in range(3)], [0, 1, 0])

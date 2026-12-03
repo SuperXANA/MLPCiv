@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!-- XANA: 12-03-2026 World Fade (staged temporary plot changes) -->
+<!-- Plot help for temporary plot changes, and the names of the ages of the
+     world. English only for now; add the other languages beside it. -->
+<Civ4GameText>
+	<!-- %s1: what the layer turns into at the end of the current stage,
+	     %d2: turns left in that stage at the normal pace. -->
+	<TEXT>
+		<Tag>TXT_KEY_PLOT_TERRAIN_BECOMES_TURNS</Tag>
+		<English>Terrain becomes [COLOR_HIGHLIGHT_TEXT]%s1[COLOR_REVERT] in %d2 [NUM2:turn:turns]</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PLOT_FEATURE_BECOMES_TURNS</Tag>
+		<English>Feature becomes [COLOR_HIGHLIGHT_TEXT]%s1[COLOR_REVERT] in %d2 [NUM2:turn:turns]</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PLOT_BONUS_BECOMES_TURNS</Tag>
+		<English>Resource becomes [COLOR_HIGHLIGHT_TEXT]%s1[COLOR_REVERT] in %d2 [NUM2:turn:turns]</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PLOT_IMPROVEMENT_BECOMES_TURNS</Tag>
+		<English>Improvement becomes [COLOR_HIGHLIGHT_TEXT]%s1[COLOR_REVERT] in %d2 [NUM2:turn:turns]</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PLOT_ROUTE_BECOMES_TURNS</Tag>
+		<English>Route becomes [COLOR_HIGHLIGHT_TEXT]%s1[COLOR_REVERT] in %d2 [NUM2:turn:turns]</English>
+	</TEXT>
+	<!-- %s1: what is on the plot now and will be gone, %d2: turns left. -->
+	<TEXT>
+		<Tag>TXT_KEY_PLOT_TEMP_VANISHES_TURNS</Tag>
+		<English>[COLOR_HIGHLIGHT_TEXT]%s1[COLOR_REVERT] vanishes in %d2 [NUM2:turn:turns]</English>
+	</TEXT>
+	<!-- Shown under a staged change that has more than one stage left.
+	     %s1: the plot's real terrain or feature. -->
+	<TEXT>
+		<Tag>TXT_KEY_PLOT_REAL_STATE</Tag>
+		<English>Underneath: [COLOR_HIGHLIGHT_TEXT]%s1[COLOR_REVERT]</English>
+	</TEXT>
+	<!-- %s1: the age of the world, %d2: its current pace in percent. -->
+	<TEXT>
+		<Tag>TXT_KEY_PLOT_WORLD_FADE</Tag>
+		<English>%s1, fading at %d2% of its normal pace</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PLOT_CHANGE_AXIS_WINDIGO_WINTER</Tag>
+		<English>Windigo Winter</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PLOT_CHANGE_AXIS_DAYBREAKERS_NOON</Tag>
+		<English>Daybreaker's Noon</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PLOT_CHANGE_AXIS_EVERFREE_OVERGROWTH</Tag>
+		<English>Everfree Overgrowth</English>
+	</TEXT>
+</Civ4GameText>

@@ -24,9 +24,11 @@ mod distribution.
 4. Restart BtS, load MLP Civilization is Magic, and open Single Player → Custom
    Game. Select **Equus** in the map list. The expected map options are
    World Wrap (Flat/Cylinder/Toroid), Atlas variation
-   (Subtle/Standard/Lively) and Alternative Universe Expansions
-   (Equestria "Known World"/Equestria "Expanded"); their defaults are Flat,
-   Standard and Equestria "Known World". The game's own **Climate** and
+   (Subtle/Standard/Lively), Alternative Universe Expansions
+   (Equestria "Known World"/Equestria "Expanded") and, since December 3,
+   2026, Age of the World (Harmony/Windigo Winter/Daybreaker's Noon/Everfree
+   Overgrowth/Random); their defaults are Flat, Standard, Equestria "Known
+   World" and Harmony. The game's own **Climate** and
    **Sea Level** settings should both be selectable for Equus. The game reads
    a script's options when it starts, so the third option and the Climate
    setting appear only after BtS is restarted.
@@ -190,6 +192,45 @@ For the Known World's strait, also not yet generated in the game:
   continent of about an eighth of the land, reachable only by ship.
 * With `KNOWN_BRIDGE_IS_LAND = True`, a one-plot causeway should cross the
   strait at the railway bridge, and the water north of it should be cut off.
+
+## December 3, 2026: the Age of the World option (not yet seen in the game)
+
+The script gained a fourth map option, **Age of the World** (Harmony / Windigo
+Winter / Daybreaker's Noon / Everfree Overgrowth / Random; default Harmony),
+and a callback, `applyStartingPlotChanges`, that the DLL calls after starting
+plots are chosen and normalized. No playtest evidence exists for it yet.
+
+Install for a playtest, in addition to `PrivateMaps/Equus.py`:
+
+1. A `CvGameCoreDLL.dll` built from AdvCiv's `PlotChangeAxisWorldFade` branch,
+   into the mod's `Assets` directory (keep a backup of the old one).
+2. `Assets/XML/Terrain/CIV4PlotChangeAxisInfos.xml`,
+   `Assets/XML/Terrain/CIV4PlotChangeAxisSchema.xml` and
+   `Assets/XML/Text/CIV4GameText_WorldFade.xml` from this branch, to the same
+   paths in the mod. The new DLL loads the infos file at startup and will
+   report an XML error without it.
+
+What a playtest should establish, in this order:
+
+1. The game starts with the new DLL and XML and reports no XML or Python error.
+2. Custom Game offers the fourth option with its five choices.
+3. Harmony: the map and the starts are as before for the same seed and options.
+4. Windigo Winter: the capital stands on Tundra with food to work, the land
+   beyond is Snow, and plot help shows the next stage, the turns, the real
+   terrain underneath and the pace.
+5. The first Tundra around the capital turns into its real terrain after
+   about ten turns; farther land follows, Snow turning to Tundra first.
+6. AI civilizations settle new cities during the winter, and barbarians and
+   animals appear.
+7. Declaring war lowers the pace shown in plot help; peace raises it again.
+8. Saving and reloading mid-winter keeps the timers; a map regeneration
+   (Regenerate Map in the menu on turn 0, or AdvCiv's automatic one) leaves
+   no stale terrain.
+9. Daybreaker's Noon and Everfree Overgrowth, each once, and Random a few
+   times with different seeds.
+
+With `EQUUS_DIAGNOSTICS = True` the log shows `applyStartingPlotChanges BEGIN`
+and `END` around the call.
 
 ## Runtime procedure for automated verification
 

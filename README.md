@@ -3,6 +3,8 @@
 This is a small overlay for an existing **MLP Civilization is Magic / AdvCiv
 1.14** installation. Copy `PrivateMaps/Equus.py` to the loaded mod's
 `PrivateMaps` directory. Preserve the rest of the mod and its other map scripts.
+The **Age of the World** option needs a newer DLL and three XML files as well;
+see [Age of the World](#age-of-the-world-magical-climates).
 
 ## One script, two worlds
 
@@ -88,6 +90,52 @@ measured against its Temperate entry (AdvCiv 1.14 ships none of its own, so the
 stock BtS file applies). A climate that a mod adds to that XML therefore works
 here without touching the script. The formulas and the resulting distances are
 tabulated above `_Climate` in `Equus.py`.
+
+## Age of the World: magical climates
+
+The fourth map option, **Age of the World**, can lay a magical climate over
+either world. It is a *temporary* layer: the atlas, the game's Climate and Sea
+Level settings and the starting positions are all worked out first, exactly as
+without it, and they decide the map that the age fades into.
+
+| Choice | What the land looks like | What sets the pace |
+| --- | --- | --- |
+| Harmony (default) | The map as generated | |
+| Windigo Winter | Snow, then Tundra, then the real terrain. Jungle thins to forest; flood plains and oases freeze over | Wars slow the thaw, peace speeds it |
+| Daybreaker's Noon | Desert, then Plains, then the real terrain. Forests burn; jungle dries to forest, then burns | The heat lingers while one civilization leads the rest in score |
+| Everfree Overgrowth | The ground stays; woods spring up on open land and thicken to jungle, then recede | Nothing: the pace is rolled afresh every turn |
+| Random | One of the four above, Harmony included, rolled with the map's dice | |
+
+* The age recedes outward from the starting plots. The land around a capital
+  starts one step milder (Tundra, not Snow) and is back first, after about ten
+  turns; the farthest land takes about a hundred turns on Normal speed.
+* Hovering over a plot shows what it turns into next, in how many turns, what
+  it really is underneath, and the pace at which the age is fading right now.
+* Water is never changed.
+* Founding a city, chopping a wood or editing a plot in the WorldBuilder is
+  final: the age does not bring back what the game has removed.
+
+**This option needs three things beside the script**, all from the
+`PlotChangeAxisWorldFade` branch work:
+
+1. A `CvGameCoreDLL.dll` built from AdvCiv's `PlotChangeAxisWorldFade` branch.
+   An older DLL never calls the script's `applyStartingPlotChanges`, so the
+   option is then offered but does nothing.
+2. `Assets/XML/Terrain/CIV4PlotChangeAxisInfos.xml` and
+   `Assets/XML/Terrain/CIV4PlotChangeAxisSchema.xml` from this branch, copied
+   to the same paths in the mod. **That DLL requires the infos file**: it
+   loads it at startup like every other XML file.
+3. `Assets/XML/Text/CIV4GameText_WorldFade.xml`, for the plot help.
+
+The look and the timing of each age are in `CIV4PlotChangeAxisInfos.xml`,
+whose header comment explains every number. In the script,
+`WORLD_AGE_TURNS_PERCENT` scales all stage lengths at once (50 halves an age,
+200 doubles it), and the comment above `AGE_HARMONY` says how to add an age.
+
+**None of this has been seen in the game yet.** The DLL compiles (MSVC 7.1,
+Release and Debug) and its logic is tested on a host fixture; the script's
+side is covered by `tests/check_equus.py`. Whether the XML loads, the engine
+calls the script and the map looks right is for a playtest to show.
 
 ## Reading and editing the atlas tables
 

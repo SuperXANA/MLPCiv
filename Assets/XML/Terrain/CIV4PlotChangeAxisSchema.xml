@@ -1,0 +1,112 @@
+<!-- XANA: 12-03-2026 World Fade (staged temporary plot changes) -->
+<!-- Schema for CIV4PlotChangeAxisInfos.xml only. It is a file of its own so
+     that installing the ages of the world does not mean merging tags into the
+     mod's CIV4TerrainSchema.xml. Every tag below except Type is optional; the
+     DLL (CvPlotChangeAxisInfo in CvInfo_Terrain) has a default for each. -->
+<Schema xmlns="urn:schemas-microsoft-com:xml-data" xmlns:dt="urn:schemas-microsoft-com:datatypes">
+	<ElementType name="Type" content="textOnly"/>
+	<ElementType name="Description" content="textOnly"/>
+	<ElementType name="TerrainType" content="textOnly"/>
+	<ElementType name="FeatureType" content="textOnly"/>
+	<ElementType name="BonusType" content="textOnly"/>
+	<ElementType name="ImprovementType" content="textOnly"/>
+	<ElementType name="RouteType" content="textOnly"/>
+	<ElementType name="ReplacementType" content="textOnly"/>
+	<ElementType name="bRemoved" content="textOnly" dt:type="boolean"/>
+	<ElementType name="TerrainReplacement" content="eltOnly">
+		<element type="TerrainType"/>
+		<element type="ReplacementType"/>
+	</ElementType>
+	<ElementType name="TerrainReplacements" content="eltOnly">
+		<element type="TerrainReplacement" minOccurs="0" maxOccurs="*"/>
+	</ElementType>
+	<ElementType name="FeatureReplacement" content="eltOnly">
+		<element type="FeatureType"/>
+		<element type="ReplacementType"/>
+	</ElementType>
+	<ElementType name="FeatureReplacements" content="eltOnly">
+		<element type="FeatureReplacement" minOccurs="0" maxOccurs="*"/>
+	</ElementType>
+	<ElementType name="BonusReplacement" content="eltOnly">
+		<element type="BonusType"/>
+		<element type="ReplacementType"/>
+	</ElementType>
+	<ElementType name="BonusReplacements" content="eltOnly">
+		<element type="BonusReplacement" minOccurs="0" maxOccurs="*"/>
+	</ElementType>
+	<ElementType name="ImprovementReplacement" content="eltOnly">
+		<element type="ImprovementType"/>
+		<element type="ReplacementType"/>
+	</ElementType>
+	<ElementType name="ImprovementReplacements" content="eltOnly">
+		<element type="ImprovementReplacement" minOccurs="0" maxOccurs="*"/>
+	</ElementType>
+	<ElementType name="RouteReplacement" content="eltOnly">
+		<element type="RouteType"/>
+		<element type="ReplacementType"/>
+	</ElementType>
+	<ElementType name="RouteReplacements" content="eltOnly">
+		<element type="RouteReplacement" minOccurs="0" maxOccurs="*"/>
+	</ElementType>
+	<ElementType name="FeatureRemoval" content="eltOnly">
+		<element type="FeatureType"/>
+		<element type="bRemoved"/>
+	</ElementType>
+	<ElementType name="FeatureRemovals" content="eltOnly">
+		<element type="FeatureRemoval" minOccurs="0" maxOccurs="*"/>
+	</ElementType>
+	<ElementType name="TerrainFeatureGrowth" content="eltOnly">
+		<element type="TerrainType"/>
+		<element type="FeatureType"/>
+	</ElementType>
+	<ElementType name="TerrainFeatureGrowths" content="eltOnly">
+		<element type="TerrainFeatureGrowth" minOccurs="0" maxOccurs="*"/>
+	</ElementType>
+	<ElementType name="iFeatureGrowthPercent" content="textOnly" dt:type="int"/>
+	<ElementType name="iWorldDepth" content="textOnly" dt:type="int"/>
+	<ElementType name="iHearthDepth" content="textOnly" dt:type="int"/>
+	<ElementType name="iHearthRadius" content="textOnly" dt:type="int"/>
+	<ElementType name="iStageTurnsBase" content="textOnly" dt:type="int"/>
+	<ElementType name="iStageTurnsPerDistancePercent" content="textOnly" dt:type="int"/>
+	<ElementType name="iStageTurnsJitter" content="textOnly" dt:type="int"/>
+	<ElementType name="iStageTurnsMax" content="textOnly" dt:type="int"/>
+	<ElementType name="iFadeRateBase" content="textOnly" dt:type="int"/>
+	<ElementType name="iFadeRateWarModifier" content="textOnly" dt:type="int"/>
+	<ElementType name="iFadeRatePeaceBonus" content="textOnly" dt:type="int"/>
+	<ElementType name="iFadeRateScoreLeadModifier" content="textOnly" dt:type="int"/>
+	<ElementType name="iFadeRateRandom" content="textOnly" dt:type="int"/>
+	<ElementType name="iFadeRateMin" content="textOnly" dt:type="int"/>
+	<ElementType name="iFadeRateMax" content="textOnly" dt:type="int"/>
+	<ElementType name="PlotChangeAxisInfo" content="eltOnly">
+		<element type="Type"/>
+		<element type="Description" minOccurs="0"/>
+		<element type="TerrainReplacements" minOccurs="0"/>
+		<element type="FeatureReplacements" minOccurs="0"/>
+		<element type="BonusReplacements" minOccurs="0"/>
+		<element type="ImprovementReplacements" minOccurs="0"/>
+		<element type="RouteReplacements" minOccurs="0"/>
+		<element type="FeatureRemovals" minOccurs="0"/>
+		<element type="TerrainFeatureGrowths" minOccurs="0"/>
+		<element type="iFeatureGrowthPercent" minOccurs="0"/>
+		<element type="iWorldDepth" minOccurs="0"/>
+		<element type="iHearthDepth" minOccurs="0"/>
+		<element type="iHearthRadius" minOccurs="0"/>
+		<element type="iStageTurnsBase" minOccurs="0"/>
+		<element type="iStageTurnsPerDistancePercent" minOccurs="0"/>
+		<element type="iStageTurnsJitter" minOccurs="0"/>
+		<element type="iStageTurnsMax" minOccurs="0"/>
+		<element type="iFadeRateBase" minOccurs="0"/>
+		<element type="iFadeRateWarModifier" minOccurs="0"/>
+		<element type="iFadeRatePeaceBonus" minOccurs="0"/>
+		<element type="iFadeRateScoreLeadModifier" minOccurs="0"/>
+		<element type="iFadeRateRandom" minOccurs="0"/>
+		<element type="iFadeRateMin" minOccurs="0"/>
+		<element type="iFadeRateMax" minOccurs="0"/>
+	</ElementType>
+	<ElementType name="PlotChangeAxisInfos" content="eltOnly">
+		<element type="PlotChangeAxisInfo" maxOccurs="*"/>
+	</ElementType>
+	<ElementType name="Civ4PlotChangeAxisInfos" content="eltOnly">
+		<element type="PlotChangeAxisInfos" minOccurs="0" maxOccurs="*"/>
+	</ElementType>
+</Schema>

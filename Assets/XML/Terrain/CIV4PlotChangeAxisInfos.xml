@@ -1,0 +1,170 @@
+<?xml version="1.0"?>
+<!-- XANA: 12-03-2026 World Fade (staged temporary plot changes) -->
+<!-- The ages of the world. Each axis says what one STEP away from the real map
+     looks like. A whole-map change puts every land plot iWorldDepth steps
+     away from its real state and brings it back one step per stage, so with a
+     depth of 2 a Grassland under Windigo Winter is Snow (two steps), then
+     Tundra (one step), then Grassland again. Where the table has no further
+     step, a plot simply keeps its last one: Tundra is Snow for both stages.
+
+     Stage length in turns, on Normal speed (other speeds scale it):
+         iStageTurnsBase
+         + distance to the nearest starting plot * iStageTurnsPerDistancePercent / 100
+         + a random 0..iStageTurnsJitter
+     and never more than iStageTurnsMax. With the numbers below the plots next
+     to a capital are back after about 10 turns and the farthest ones after
+     about 100 (two stages of at most 50).
+
+     Plots within iHearthRadius of a starting plot get iHearthDepth steps
+     instead of iWorldDepth: the hearth that the Fire of Friendship keeps.
+
+     Pace. Every turn the world's change moves by iFadeRateBase percent of one
+     timer tick, plus
+       iFadeRateWarModifier * (major teams at war / major teams alive),
+       iFadeRatePeaceBonus when nobody is at war,
+       iFadeRateScoreLeadModifier * lead / 100, where lead is how far the top
+         score is ahead of the average of the others, in percent, at most 200,
+       a fresh random amount between minus and plus iFadeRateRandom,
+     kept between iFadeRateMin and iFadeRateMax. 100 is the normal pace.
+
+     Water is never changed. -->
+<Civ4PlotChangeAxisInfos xmlns="x-schema:CIV4PlotChangeAxisSchema.xml">
+	<PlotChangeAxisInfos>
+		<!-- The Windigos feed on strife: every war slows the thaw, and a
+		     world at peace thaws a little faster. -->
+		<PlotChangeAxisInfo>
+			<Type>PLOT_CHANGE_AXIS_WINDIGO_WINTER</Type>
+			<Description>TXT_KEY_PLOT_CHANGE_AXIS_WINDIGO_WINTER</Description>
+			<TerrainReplacements>
+				<TerrainReplacement>
+					<TerrainType>TERRAIN_GRASS</TerrainType>
+					<ReplacementType>TERRAIN_TUNDRA</ReplacementType>
+				</TerrainReplacement>
+				<TerrainReplacement>
+					<TerrainType>TERRAIN_PLAINS</TerrainType>
+					<ReplacementType>TERRAIN_TUNDRA</ReplacementType>
+				</TerrainReplacement>
+				<TerrainReplacement>
+					<TerrainType>TERRAIN_DESERT</TerrainType>
+					<ReplacementType>TERRAIN_TUNDRA</ReplacementType>
+				</TerrainReplacement>
+				<TerrainReplacement>
+					<TerrainType>TERRAIN_TUNDRA</TerrainType>
+					<ReplacementType>TERRAIN_SNOW</ReplacementType>
+				</TerrainReplacement>
+			</TerrainReplacements>
+			<FeatureReplacements>
+				<FeatureReplacement>
+					<FeatureType>FEATURE_JUNGLE</FeatureType>
+					<ReplacementType>FEATURE_FOREST</ReplacementType>
+				</FeatureReplacement>
+			</FeatureReplacements>
+			<FeatureRemovals>
+				<FeatureRemoval>
+					<FeatureType>FEATURE_FLOOD_PLAINS</FeatureType>
+					<bRemoved>1</bRemoved>
+				</FeatureRemoval>
+				<FeatureRemoval>
+					<FeatureType>FEATURE_OASIS</FeatureType>
+					<bRemoved>1</bRemoved>
+				</FeatureRemoval>
+			</FeatureRemovals>
+			<iWorldDepth>2</iWorldDepth>
+			<iHearthDepth>1</iHearthDepth>
+			<iHearthRadius>2</iHearthRadius>
+			<iStageTurnsBase>5</iStageTurnsBase>
+			<iStageTurnsPerDistancePercent>180</iStageTurnsPerDistancePercent>
+			<iStageTurnsJitter>5</iStageTurnsJitter>
+			<iStageTurnsMax>50</iStageTurnsMax>
+			<iFadeRateBase>100</iFadeRateBase>
+			<iFadeRateWarModifier>-60</iFadeRateWarModifier>
+			<iFadeRatePeaceBonus>15</iFadeRatePeaceBonus>
+			<iFadeRateMin>30</iFadeRateMin>
+			<iFadeRateMax>150</iFadeRateMax>
+		</PlotChangeAxisInfo>
+		<!-- Daybreaker is what Celestia fears she could become with nothing
+		     to check her. Her noon lingers while one civilization towers
+		     over the rest; war and peace are nothing to her. -->
+		<PlotChangeAxisInfo>
+			<Type>PLOT_CHANGE_AXIS_DAYBREAKERS_NOON</Type>
+			<Description>TXT_KEY_PLOT_CHANGE_AXIS_DAYBREAKERS_NOON</Description>
+			<TerrainReplacements>
+				<TerrainReplacement>
+					<TerrainType>TERRAIN_SNOW</TerrainType>
+					<ReplacementType>TERRAIN_TUNDRA</ReplacementType>
+				</TerrainReplacement>
+				<TerrainReplacement>
+					<TerrainType>TERRAIN_TUNDRA</TerrainType>
+					<ReplacementType>TERRAIN_PLAINS</ReplacementType>
+				</TerrainReplacement>
+				<TerrainReplacement>
+					<TerrainType>TERRAIN_GRASS</TerrainType>
+					<ReplacementType>TERRAIN_PLAINS</ReplacementType>
+				</TerrainReplacement>
+				<TerrainReplacement>
+					<TerrainType>TERRAIN_PLAINS</TerrainType>
+					<ReplacementType>TERRAIN_DESERT</ReplacementType>
+				</TerrainReplacement>
+			</TerrainReplacements>
+			<FeatureReplacements>
+				<FeatureReplacement>
+					<FeatureType>FEATURE_JUNGLE</FeatureType>
+					<ReplacementType>FEATURE_FOREST</ReplacementType>
+				</FeatureReplacement>
+			</FeatureReplacements>
+			<FeatureRemovals>
+				<FeatureRemoval>
+					<FeatureType>FEATURE_FOREST</FeatureType>
+					<bRemoved>1</bRemoved>
+				</FeatureRemoval>
+			</FeatureRemovals>
+			<iWorldDepth>2</iWorldDepth>
+			<iHearthDepth>1</iHearthDepth>
+			<iHearthRadius>2</iHearthRadius>
+			<iStageTurnsBase>5</iStageTurnsBase>
+			<iStageTurnsPerDistancePercent>180</iStageTurnsPerDistancePercent>
+			<iStageTurnsJitter>5</iStageTurnsJitter>
+			<iStageTurnsMax>50</iStageTurnsMax>
+			<iFadeRateBase>100</iFadeRateBase>
+			<iFadeRateScoreLeadModifier>-50</iFadeRateScoreLeadModifier>
+			<iFadeRateMin>30</iFadeRateMin>
+			<iFadeRateMax>100</iFadeRateMax>
+		</PlotChangeAxisInfo>
+		<!-- The Everfree does as it pleases. The ground stays what it is;
+		     woods spring up on open land and thicken into jungle where
+		     jungle can stand. No strife rule: its pace is rolled afresh
+		     every turn, anywhere from standing still to double. -->
+		<PlotChangeAxisInfo>
+			<Type>PLOT_CHANGE_AXIS_EVERFREE_OVERGROWTH</Type>
+			<Description>TXT_KEY_PLOT_CHANGE_AXIS_EVERFREE_OVERGROWTH</Description>
+			<FeatureReplacements>
+				<FeatureReplacement>
+					<FeatureType>FEATURE_FOREST</FeatureType>
+					<ReplacementType>FEATURE_JUNGLE</ReplacementType>
+				</FeatureReplacement>
+			</FeatureReplacements>
+			<TerrainFeatureGrowths>
+				<TerrainFeatureGrowth>
+					<TerrainType>TERRAIN_GRASS</TerrainType>
+					<FeatureType>FEATURE_FOREST</FeatureType>
+				</TerrainFeatureGrowth>
+				<TerrainFeatureGrowth>
+					<TerrainType>TERRAIN_PLAINS</TerrainType>
+					<FeatureType>FEATURE_FOREST</FeatureType>
+				</TerrainFeatureGrowth>
+			</TerrainFeatureGrowths>
+			<iFeatureGrowthPercent>70</iFeatureGrowthPercent>
+			<iWorldDepth>2</iWorldDepth>
+			<iHearthDepth>1</iHearthDepth>
+			<iHearthRadius>2</iHearthRadius>
+			<iStageTurnsBase>5</iStageTurnsBase>
+			<iStageTurnsPerDistancePercent>180</iStageTurnsPerDistancePercent>
+			<iStageTurnsJitter>5</iStageTurnsJitter>
+			<iStageTurnsMax>50</iStageTurnsMax>
+			<iFadeRateBase>100</iFadeRateBase>
+			<iFadeRateRandom>100</iFadeRateRandom>
+			<iFadeRateMin>0</iFadeRateMin>
+			<iFadeRateMax>200</iFadeRateMax>
+		</PlotChangeAxisInfo>
+	</PlotChangeAxisInfos>
+</Civ4PlotChangeAxisInfos>

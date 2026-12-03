@@ -5,6 +5,8 @@
 # Install this file as <mod>/PrivateMaps/Equus.py. Python 2.4.
 # One script, two atlases, chosen with the "Alternative Universe Expansions"
 # map option: Equestria "Known World" (the default) and Equestria "Expanded".
+# The "Age of the World" map option can lay a magical climate over either one
+# for the first hundred turns or so; see applyStartingPlotChanges at the end.
 # Optional diagnostics: set EQUUS_DIAGNOSTICS below to True. See
 # docs/Equus_Runtime_Verification.md for Civ's Python log settings and tests.
 # The atlas uses x from west to east and v from north to south. Civ's y
@@ -21,12 +23,15 @@ localText = CyTranslator()
 WORLD_WRAP = 0
 ATLAS_VARIATION = 1
 ATLAS_WORLD = 2
+WORLD_AGE = 3
 CvMapOptions = (
     ("TXT_KEY_MAP_WORLD_WRAP", ("TXT_KEY_MAP_WRAP_FLAT",
      "TXT_KEY_MAP_WRAP_CYLINDER", "TXT_KEY_MAP_WRAP_TOROID"), 0),
     ("Atlas variation", ("Subtle", "Standard", "Lively"), 1),
     ("Alternative Universe Expansions", ('Equestria "Known World"',
      'Equestria "Expanded"'), 0),
+    ("Age of the World", ("Harmony (no magical climate)", "Windigo Winter",
+     "Daybreaker's Noon", "Everfree Overgrowth", "Random"), 0),
 )
 # XANA 2026-11-22: choices of ATLAS_WORLD. A further world is one more label
 # above, one more row in _GRID_SIZES, and one more branch in the three
@@ -2144,3 +2149,67 @@ class ExpandedFeatureGenerator(AtlasFeatureGenerator):
             if self.mapRand.get(100, 'Equus expanded pack ice') < chance:
                 plot.setFeatureType(self.featureIce, -1)
 # XANA 2026-11-22 END: Equestria "Expanded" (Alternative Universe Expansions).
+
+
+# XANA 2026-12-03 BEGIN: the "Age of the World" option (magical climates).
+# A magical climate is a TEMPORARY layer over the finished map. The atlas, the
+# game's Climate and Sea Level settings and the starting plots are all worked
+# out first, exactly as without it; they decide the map that the world turns
+# into. Then one call to the DLL lays the chosen age over all land: Windigo
+# Winter turns the ground to Snow, then Tundra, then back to what it really
+# is, Daybreaker's Noon does the same with Desert and Plains, and the Everfree
+# Overgrowth chokes the land in wood that thins and recedes. Each age is a
+# PlotChangeAxis in CIV4PlotChangeAxisInfos.xml, which says what turns into
+# what, how long a stage lasts and what speeds the fading up or slows it down.
+# So the look and the pace of an age are tuned in that XML file, not here.
+#
+# To add an age: give it a PlotChangeAxis in the XML, one more label in the
+# WORLD_AGE row of CvMapOptions (before "Random", which must stay last), one
+# more constant below and one more entry in _WORLD_AGE_AXES.
+AGE_HARMONY = 0
+AGE_WINDIGO = 1
+AGE_DAYBREAKER = 2
+AGE_EVERFREE = 3
+AGE_RANDOM = 4
+# One entry per choice that "Random" may roll, Harmony included. None means
+# that the map is left as it is.
+_WORLD_AGE_AXES = (
+    None,
+    "PLOT_CHANGE_AXIS_WINDIGO_WINTER",
+    "PLOT_CHANGE_AXIS_DAYBREAKERS_NOON",
+    "PLOT_CHANGE_AXIS_EVERFREE_OVERGROWTH",
+)
+# Scales every stage length that the XML gives: 50 halves the age, 200 doubles
+# it. The DLL scales by game speed on its own.
+WORLD_AGE_TURNS_PERCENT = 100
+
+
+def _world_age():
+    choice = _option(WORLD_AGE)
+    if choice == AGE_RANDOM:
+        # The map's own dice, as everywhere in this script: the same seed
+        # gives the same age on every machine of a network game.
+        dice = gc.getGame().getMapRand()
+        choice = dice.get(len(_WORLD_AGE_AXES), "Equus age of the world")
+    if 0 <= choice < len(_WORLD_AGE_AXES):
+        return choice
+    return AGE_HARMONY
+
+
+@_diagnostic_stage
+def applyStartingPlotChanges():
+    # Called by the DLL once the starting plots are chosen and normalized, and
+    # again after a map regeneration. A DLL without the world fade never calls
+    # this, and the checks below keep the script harmless if it is installed
+    # without the DLL's functions or without the XML.
+    key = _WORLD_AGE_AXES[_world_age()]
+    if key is None:
+        return 0
+    m = CyMap()
+    if not hasattr(m, "applyWorldPlotChangeAxis"):
+        return 0
+    axis = gc.getInfoTypeForString(key)
+    if axis < 0:
+        return 0  # the mod's XML has no such age
+    return m.applyWorldPlotChangeAxis(axis, WORLD_AGE_TURNS_PERCENT)
+# XANA 2026-12-03 END: the "Age of the World" option (magical climates).
