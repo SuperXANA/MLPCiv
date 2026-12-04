@@ -239,7 +239,7 @@ def isRandomCustomMapOption(argsList):
     return False
 
 
-# XANA 2026-12-04 BEGIN: use defaults for slots absent from stored map options.
+# ChatGPT 2026-12-04 BEGIN: use defaults for slots absent from stored map options.
 def _raw_option(m, index):
     # CvInitCore asserts before returning -1 for an absent option slot.
     if 0 <= index < m.getNumCustomMapOptions():
@@ -255,7 +255,7 @@ def _effective_option(index, choice):
 
 def _option(index):
     return _effective_option(index, _raw_option(CyMap(), index))
-# XANA 2026-12-04 END: use defaults for slots absent from stored map options.
+# ChatGPT 2026-12-04 END: use defaults for slots absent from stored map options.
 
 
 def getWrapX():
