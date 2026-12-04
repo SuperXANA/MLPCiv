@@ -29252,31 +29252,31 @@
 			<DiplomacyMusicWar>
 				<DiploMusicWarEra>
 					<EraType>ERA_ANCIENT</EraType>
-					<DiploScriptId>DIPLO_INFINITE_ECLIPSE_GOOD_WAR</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_INFINITE_ECLIPSE_GOOD_WAR</DiploScriptId>
 				</DiploMusicWarEra>
 				<DiploMusicWarEra>
 					<EraType>ERA_CLASSICAL</EraType>
-					<DiploScriptId>DIPLO_INFINITE_ECLIPSE_GOOD_WAR</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_INFINITE_ECLIPSE_GOOD_WAR</DiploScriptId>
 				</DiploMusicWarEra>
 				<DiploMusicWarEra>
 					<EraType>ERA_MEDIEVAL</EraType>
-					<DiploScriptId>DIPLO_INFINITE_ECLIPSE_GOOD_WAR</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_INFINITE_ECLIPSE_GOOD_WAR</DiploScriptId>
 				</DiploMusicWarEra>
 				<DiploMusicWarEra>
 					<EraType>ERA_RENAISSANCE</EraType>
-					<DiploScriptId>DIPLO_INFINITE_ECLIPSE_GOOD_WAR</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_INFINITE_ECLIPSE_GOOD_WAR</DiploScriptId>
 				</DiploMusicWarEra>
 				<DiploMusicWarEra>
 					<EraType>ERA_INDUSTRIAL</EraType>
-					<DiploScriptId>DIPLO_INFINITE_ECLIPSE_GOOD_WAR</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_INFINITE_ECLIPSE_GOOD_WAR</DiploScriptId>
 				</DiploMusicWarEra>
 				<DiploMusicWarEra>
 					<EraType>ERA_MODERN</EraType>
-					<DiploScriptId>DIPLO_INFINITE_ECLIPSE_GOOD_WAR</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_INFINITE_ECLIPSE_GOOD_WAR</DiploScriptId>
 				</DiploMusicWarEra>
 				<DiploMusicWarEra>
 					<EraType>ERA_FUTURE</EraType>
-					<DiploScriptId>DIPLO_INFINITE_ECLIPSE_GOOD_WAR</DiploScriptId>
+					<DiploScriptId>AS2D_DIPLO_INFINITE_ECLIPSE_GOOD_WAR</DiploScriptId>
 				</DiploMusicWarEra>
 			</DiplomacyMusicWar>
 		</LeaderHeadInfo>
