@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "scope": "Overlay an existing MLP Civilization is Magic / AdvCiv 1.14 installation for a fresh World Fade playtest.",
+  "map_source": {
+    "repository": "SuperXANA/MLPCiv",
+    "expansion_base_branch": "PyEquusExpandedMap",
+    "expansion_base_commit": "d04d918ff7da846145e23025b95aa3472784b34a",
+    "starting_age_source_branch": "PyEquusStartingAges",
+    "starting_age_source_commit": "75fb396ac2d226c8d9cb71c4ece835e940042592"
+  },
+  "native_build": {
+    "repository": "SuperXANA/AdvCiv",
+    "branch": "PlotChangeAxisWorldFade-ChatGPT",
+    "baseline_commit": "5970334b64a875b5cdb370c94fc9a98db4eacda6",
+    "feature_commit": "d906365258d22a0eb611976478a25071bf29ea2c",
+    "compiled_commit": "9df8ecae4eb541162a90550e88620e824fe5187c",
+    "workflow_commit": "60974194bd02d49e9acd81d31e6d929d921fcb6c",
+    "run_url": "https://github.com/SuperXANA/AdvCiv/actions/runs/47260568595",
+    "compiler": "MSVC 7.1 (x86)",
+    "dll_destination": "Assets/CvGameCoreDLL.dll",
+    "artifacts": {
+      "Release": {
+        "url": "https://github.com/SuperXANA/AdvCiv/actions/runs/47260568595/artifacts/15806627885",
+        "dll_sha256": "163153603a5151e9d47c4bb08ddd0d674bd6acbbbe3773d28394a73566248228",
+        "warnings": 0,
+        "errors": 0
+      },
+      "Debug": {
+        "url": "https://github.com/SuperXANA/AdvCiv/actions/runs/47260568595/artifacts/15807682944",
+        "dll_sha256": "f5987a5b3285e4434bfbd5161cde9447043030f6c82f3624b65bae534ee6692a",
+        "pdb_sha256": "a955d84c33ba3c1db8b0563a141cb87823a77cccc0ddd973ebba1ef92a761bd5",
+        "warnings": 0,
+        "errors": 0
+      }
+    }
+  },
+  "files": [
+    {
+      "source": "PrivateMaps/Equus.py",
+      "destination": "PrivateMaps/Equus.py",
+      "sha256": "8c3e924e1d9996438562ac323fef7259c3aaedd7bd29a831058fb154cfcdc0dc"
+    },
+    {
+      "source": "Assets/XML/Terrain/CIV4PlotChangeAxisInfos.xml",
+      "destination": "Assets/XML/Terrain/CIV4PlotChangeAxisInfos.xml",
+      "sha256": "2b927e845f21fddb228ce333c338e900cb4657dcb0a81e409ffe85b3fc3c7f58"
+    },
+    {
+      "source": "Assets/XML/Terrain/CIV4PlotChangeAxisSchema.xml",
+      "destination": "Assets/XML/Terrain/CIV4PlotChangeAxisSchema.xml",
+      "sha256": "0cc50c4c0ce7be541daac51069933b1b3a99e8d048a31b83ed9d0361f551e051"
+    },
+    {
+      "source": "Assets/XML/Text/CIV4GameText_WorldFade.xml",
+      "destination": "Assets/XML/Text/CIV4GameText_WorldFade.xml",
+      "sha256": "d14325776cb87b0f770449b6fe5846d655130206f3964e4454c5be0a9a09ca38"
+    }
+  ],
+  "installation": {
+    "older_dll": "For ordinary Equus generation, install PrivateMaps/Equus.py and choose Harmony. The older DLL does not implement the age callback.",
+    "world_fade_dll": "Install all four files and one verified DLL before launch, even if selecting Harmony. The axis table and schema are consumed during startup. The text file supplies tooltips."
+  },
+  "runtime_verification": "NOT RUN. The native build and host fixtures do not verify installed game startup, map callbacks, visuals, gameplay or save/reload."
+}

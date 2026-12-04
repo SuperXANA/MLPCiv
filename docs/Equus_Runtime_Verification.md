@@ -17,10 +17,14 @@ mod distribution.
    `Beyond the Sword/Mods/MLP Civilization is Magic`. Confirm it contains the
    mod's existing `Assets` and `PrivateMaps` directories.
 3. Copy this branch's **`PrivateMaps/Equus.py`** to
-   **`<mod>/PrivateMaps/Equus.py`**. Copy that file only; preserve the other maps
-   and the existing installed mod. Do not replace the installation with this
-   sparse development branch. If Equus is already present, keep its backup
-   outside the game's map search directories.
+   **`<mod>/PrivateMaps/Equus.py`**. If you are keeping an older DLL, this is
+   the only file needed for ordinary map generation with Harmony. If you are
+   installing a World Fade DLL, also install the axis XML, schema and text
+   listed in the [World Fade install manifest](Equus_World_Fade_Install.json)
+   before launching BtS, including for a Harmony test. Keep the previous DLL
+   and script backups outside the mod's asset and map search directories.
+   Preserve other maps and assets. Do not replace the installation with this
+   sparse development branch.
 4. Restart BtS, load MLP Civilization is Magic, and open Single Player → Custom
    Game. Select **Equus** in the map list. The expected map options are
    World Wrap (Flat/Cylinder/Toroid), Atlas variation
@@ -30,8 +34,9 @@ mod distribution.
    Overgrowth/Random); their defaults are Flat, Standard, Equestria "Known
    World" and Harmony. The game's own **Climate** and
    **Sea Level** settings should both be selectable for Equus. The game reads
-   a script's options when it starts, so the third option and the Climate
-   setting appear only after BtS is restarted.
+   a script's options when it starts, so restart BtS after switching scripts.
+   On an older DLL, selecting a non-Harmony age is not a World Fade test:
+   that DLL does not call the age callback.
 
 The original `PyEquusMapCreation` branch and the source
 `PyEquusMapCreation-ChatGPT` branch are separate from this integration. There is
@@ -89,9 +94,9 @@ The stream setup and actual file output still need verification in the target
 installation.
 
 The script does not create a new log file, choose a custom directory, set an
-RNG seed, or consume random values for diagnostics. No extra map option is
-added, so existing option indices retain their meanings. Logging is best
-effort: an output failure must not change a generated map or replace its
+RNG seed, or consume random values for diagnostics. Enabling diagnostics
+adds no map option. The new Age of the World option is fourth and preserves
+the first three indices. Logging is best effort: an output failure must not change a generated map or replace its
 original exception. Set `EQUUS_DIAGNOSTICS = False` and restart BtS to disable
 these extra records; ordinary game exception reporting remains available.
 
@@ -200,37 +205,51 @@ Winter / Daybreaker's Noon / Everfree Overgrowth / Random; default Harmony),
 and a callback, `applyStartingPlotChanges`, that the DLL calls after starting
 plots are chosen and normalized. No playtest evidence exists for it yet.
 
-Install for a playtest, in addition to `PrivateMaps/Equus.py`:
+Use the [install manifest](Equus_World_Fade_Install.json) to pair the
+four checked-in runtime files with the
+[Release DLL](https://github.com/SuperXANA/AdvCiv/actions/runs/47260568595/artifacts/15806627885)
+or the
+[Debug DLL and symbols](https://github.com/SuperXANA/AdvCiv/actions/runs/47260568595/artifacts/15807682944).
+Both archives are from the [MSVC 7.1 run](https://github.com/SuperXANA/AdvCiv/actions/runs/47260568595)
+at `9df8ecae`. They contain clean MSBuild logs and verified binaries.
+Use the DLL from the archive under `<mod>/Assets/CvGameCoreDLL.dll`. The
+manifest lists the destination and SHA-256 of each file. Test in a copy of the
+mod or keep exact backups so you can restore the prior installation.
 
-1. A `CvGameCoreDLL.dll` built from AdvCiv's `PlotChangeAxisWorldFade` branch,
-   into the mod's `Assets` directory (keep a backup of the old one).
-2. `Assets/XML/Terrain/CIV4PlotChangeAxisInfos.xml`,
-   `Assets/XML/Terrain/CIV4PlotChangeAxisSchema.xml` and
-   `Assets/XML/Text/CIV4GameText_WorldFade.xml` from this branch, to the same
-   paths in the mod. The new DLL loads the infos file at startup and will
-   report an XML error without it.
+Treat `CIV4PlotChangeAxisInfos.xml` and its schema as startup requirements
+for the World Fade DLL. The DLL loads the table before `Equus.py` runs, so
+Harmony cannot avoid a missing-table XML error. The text file supplies the
+tooltips. The plain Equus path is the same map script with an older DLL and
+Harmony, without the World Fade effect.
 
-What a playtest should establish, in this order:
+1. With the paired files installed, start BtS from a clean process and check
+   XML and Python logs. In Custom Game, choose Equus, Expanded, and Harmony
+   first. Verify the map reaches a playable turn and no temporary age is
+   applied.
+2. Start a fresh Windigo Winter game. Compare several land plots near and
+   far from capitals and a water control. Near starts the effect should
+   start one stage milder where a terrain transition exists. Plot help
+   should show the next terrain, remaining turns, real terrain and fade
+   pace. Water should be unchanged.
+3. Play or autoplay several turns while the effect remains active. Record
+   the turn and coordinates for at least one near-capital and one remote
+   plot. For each, record the shown terrain and feature, the underlying
+   terrain and feature if shown, the remaining timer and the fade pace.
+   Save to a new filename. Return to the desktop, restart with the exact
+   same DLL, script and XML, then load that save. Recheck the same turn and
+   plots before advancing. Advance one turn and confirm the effect resumes
+   rather than reapplying from its initial stage. Continue until a chosen
+   plot passes through its next stage or restores its recorded base state.
+4. Separately, regenerate a turn-zero map and verify the prior map's
+   temporary terrain is gone. Try Daybreaker's Noon and Everfree Overgrowth
+   once each and Random with different seeds. Check that AI civilizations
+   found cities and that the rate indicator reflects relevant war or peace
+   changes during Windigo Winter.
 
-1. The game starts with the new DLL and XML and reports no XML or Python error.
-2. Custom Game offers the fourth option with its five choices.
-3. Harmony: the map and the starts are as before for the same seed and options.
-4. Windigo Winter: the capital stands on Tundra with food to work, the land
-   beyond is Snow, and plot help shows the next stage, the turns, the real
-   terrain underneath and the pace.
-5. The first Tundra around the capital turns into its real terrain after
-   about ten turns; farther land follows, Snow turning to Tundra first.
-6. AI civilizations settle new cities during the winter, and barbarians and
-   animals appear.
-7. Declaring war lowers the pace shown in plot help; peace raises it again.
-8. Saving and reloading mid-winter keeps the timers; a map regeneration
-   (Regenerate Map in the menu on turn 0, or AdvCiv's automatic one) leaves
-   no stale terrain.
-9. Daybreaker's Noon and Everfree Overgrowth, each once, and Random a few
-   times with different seeds.
-
-With `EQUUS_DIAGNOSTICS = True` the log shows `applyStartingPlotChanges BEGIN`
-and `END` around the call.
+With `EQUUS_DIAGNOSTICS = True`, look for `applyStartingPlotChanges BEGIN`
+and `END` during map creation. Preserve the save, before/after screenshots
+or debugger observations, and the logs for the fresh and loaded sessions.
+Build success alone does not establish any of these in-game outcomes.
 
 ## Runtime procedure for automated verification
 

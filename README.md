@@ -1,10 +1,11 @@
 # Equus map installation and diagnostics
 
 This is a small overlay for an existing **MLP Civilization is Magic / AdvCiv
-1.14** installation. Copy `PrivateMaps/Equus.py` to the loaded mod's
-`PrivateMaps` directory. Preserve the rest of the mod and its other map scripts.
-The **Age of the World** option needs a newer DLL and three XML files as well;
-see [Age of the World](#age-of-the-world-magical-climates).
+1.14** installation. For ordinary map generation with an older DLL, copy only
+`PrivateMaps/Equus.py` to the loaded mod's `PrivateMaps` directory and choose
+Harmony. For **Age of the World**, install the paired World Fade DLL and XML
+listed below before starting BtS, even if you plan to select Harmony. Preserve
+the rest of the mod and its other map scripts.
 
 ## One script, two worlds
 
@@ -115,27 +116,38 @@ without it, and they decide the map that the age fades into.
 * Founding a city, chopping a wood or editing a plot in the WorldBuilder is
   final: the age does not bring back what the game has removed.
 
-**This option needs three things beside the script**, all from the
-`PlotChangeAxisWorldFade` branch work:
+**Install World Fade as a set.** Use the
+[verified Release DLL](https://github.com/SuperXANA/AdvCiv/actions/runs/47260568595/artifacts/15806627885)
+from [AdvCiv commit `9df8ecae`](https://github.com/SuperXANA/AdvCiv/commit/9df8ecae4eb541162a90550e88620e824fe5187c)
+as the mod's `Assets/CvGameCoreDLL.dll`. The
+[Debug DLL and symbols](https://github.com/SuperXANA/AdvCiv/actions/runs/47260568595/artifacts/15807682944)
+are also available. Copy `PrivateMaps/Equus.py` and these three files to the
+same relative paths in the mod:
 
-1. A `CvGameCoreDLL.dll` built from AdvCiv's `PlotChangeAxisWorldFade` branch.
-   An older DLL never calls the script's `applyStartingPlotChanges`, so the
-   option is then offered but does nothing.
-2. `Assets/XML/Terrain/CIV4PlotChangeAxisInfos.xml` and
-   `Assets/XML/Terrain/CIV4PlotChangeAxisSchema.xml` from this branch, copied
-   to the same paths in the mod. **That DLL requires the infos file**: it
-   loads it at startup like every other XML file.
-3. `Assets/XML/Text/CIV4GameText_WorldFade.xml`, for the plot help.
+- `Assets/XML/Terrain/CIV4PlotChangeAxisInfos.xml`
+- `Assets/XML/Terrain/CIV4PlotChangeAxisSchema.xml`
+- `Assets/XML/Text/CIV4GameText_WorldFade.xml`
+
+The first two supply the axis table and its schema. The World Fade DLL loads
+the table at startup, before a map option can take effect. Harmony bypasses the
+temporary effect but does not bypass XML loading. The third file supplies the
+plot-help text. With an older DLL, no startup callback is registered for the
+age, so the option may appear but cannot change the land.
+
+The [install manifest](docs/Equus_World_Fade_Install.json) records exact
+source commits, artifact links, and SHA-256 hashes of the paired files.
 
 The look and the timing of each age are in `CIV4PlotChangeAxisInfos.xml`,
 whose header comment explains every number. In the script,
 `WORLD_AGE_TURNS_PERCENT` scales all stage lengths at once (50 halves an age,
 200 doubles it), and the comment above `AGE_HARMONY` says how to add an age.
 
-**None of this has been seen in the game yet.** The DLL compiles (MSVC 7.1,
-Release and Debug) and its logic is tested on a host fixture; the script's
-side is covered by `tests/check_equus.py`. Whether the XML loads, the engine
-calls the script and the map looks right is for a playtest to show.
+**The ages have not yet been verified in Civilization IV.** Both MSVC 7.1
+configurations passed, with zero warnings or errors in the inspected MSBuild
+logs. The host fixture covers DLL staging logic and `tests/check_equus.py`
+covers the map callback. Use the
+[runtime checklist](docs/Equus_Runtime_Verification.md#december-3-2026-the-age-of-the-world-option-not-yet-seen-in-the-game)
+to check XML loading, staging, and save/reload with the actual game.
 
 ## Reading and editing the atlas tables
 
