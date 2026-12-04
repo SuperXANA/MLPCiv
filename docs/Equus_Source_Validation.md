@@ -1,13 +1,16 @@
 # Equus source validation
 
-Offline results for the two-world script with climates and the Known World's
-Trottingham strait, recorded November 28, 2026. Earlier results (November 2) and gameplay evidence (November 8) describe
+The historical sections below record results for the two-world script with
+climates and the Known World's Trottingham strait (November 28, 2026) and the
+separate HintedWorld branch (November 29, 2026). The [combined option layout](#combined-age-and-engine-options)
+is covered separately. Earlier results (November 2) and gameplay evidence
+(November 8) describe
 the Known World only revision. The two earlier two-world revisions were each
 generated in the game by the playtester:
 [`0ccf816`](https://github.com/SuperXANA/MLPCiv/commit/0ccf8161a782cef84f34ce18dd528e7947a2f50b)
 before sea room existed, and
 [`ad619b3`](https://github.com/SuperXANA/MLPCiv/commit/ad619b3d957f24d69f68f0f6a578af1a9286a389)
-with the Celestial Sea widened. This revision has not been.
+with the Celestial Sea widened.
 
 ## Source and scope
 
@@ -64,7 +67,7 @@ with the Celestial Sea widened. This revision has not been.
 
 The pinned test fixture is byte-identical to that commit's original script:
 Git blob SHA `395fa96ba5193b9483bc24cdfac8687fe4f9766d`.
-The installed script's Git blob SHA is
+The historical `PyEquusExpandedMap` script's Git blob SHA is
 `3ea64813d0ec2c132d355004c09aaeb158ef311e`.
 
 Facts about the engine were read from the
@@ -206,11 +209,110 @@ API that the Known World, already seen running in the game, does not call.
 * Place names in the table comments were read from a 1,500-pixel picture.
   Several small ones are best guesses.
 
+## The HintedWorld engine (November 29, 2026)
+
+Branch `PyEquusHintedWorld` added a second way to draw the land, chosen in that
+revision with a fourth map option, **Landmass engine**. The combined script
+moves it to slot 4, the fifth row. After these results were recorded
+the playtester has generated both worlds with it in the game, at Huge size
+and Standard variation; see the [runtime
+evidence](Equus_Runtime_Verification.md#november-29-2026-gameplay-evidence-the-hintedworld-engine).
+
+**Scope of the original HintedWorld branch.** The painted atlas was untouched: `CvMapOptions` gained a row,
+`generatePlotTypes` one branch, and `_diagnostic_begin` two lines; every other
+definition that existed is the same syntax tree as before, and a game with
+three stored options draws the same map, plot for plot and die for die, as a
+game that names "Painted atlas". The new engine is one block at the end of the
+script: `EquusHintedWorld`, a subclass of `CvMapGeneratorUtil.HintedWorld`,
+with `KnownHintedWorld` and `ExpandedHintedWorld` under it. It reuses the atlas
+tables, `_coast_rows`/`_on_land`, the ridge tables, sea room, `_trace`,
+`_fixed_plots` and `_uplift`; terrain, features and climates are shared code.
+One table is new, `_KNOWN_CELESTIAL_SEA`: a sea lane down the Known World's
+Celestial Sea, which only this engine uses.
+
+**How it was checked.** Neither harness imitates `HintedWorld`. Both execute
+`tests/fixtures/CvMapGeneratorUtil_advc114.py`, which is AdvCiv 1.14's
+`Assets/Python/CvMapGeneratorUtil.py` (git blob `08c4c7f8`, pinned by a test);
+Python 3 compiles it after turning its six `print` statements into calls and
+giving `/` its Python 2 meaning, and CPython 2.4.6 executes it as it stands.
+`CyFractal` is `tests/civ_fractal.py`, a port of `CvFractal.cpp` from the same
+commit that keeps its statement order, integer arithmetic and order of random
+draws. The dice are the harness's own generator, so a seed here is not the
+game's map for that seed.
+
+**Results for the original branch.**
+
+* `python3 tests/check_equus.py`: 45 tests pass (one is skipped without
+  `EQUUS_PYTHON24`). The 33 earlier ones assert what they did, except that
+  the options test now covers four options.
+* CPython 2.4.6, `tests/check_python24.py`: the 102 earlier generation passes,
+  and 96 with the fractal engine (both worlds at every size, which takes it
+  through every wrap, variation and sea level, and once under each other
+  climate). With `EQUUS_PYTHON24` set, the Python 3 run compared 24 of those
+  maps with CPython 2.4.6 by checksum: identical.
+* Geography, fractal engine, final settings: 756 Known World maps (7 sizes, 3
+  variations, 3 sea levels, 6 seeds, causeway off and on) with no failure of
+  the three-continent survey. 630 Expanded maps (5 seeds, bridges as causeways
+  and as straits): 628 with nothing to report; in one seed at Standard size,
+  under the Lively variation with a high sea, Yakyakistan's plain lay more
+  than a plot from land.
+  No mainland touched another, no causeway failed and no sea was closed to
+  ships in any of them.
+* Shares at normal sea level, Flat wrap, against the painted atlas, over
+  every size and variation of both worlds: land within 3 points of the map,
+  hills within 3.5 points of the land and peaks within 1.5 (Duel maps, with a
+  few hundred land plots, aside; the test allows 4, and 6 on Duel).
+
+**Known limits.**
+
+* *Run in the game at one size only.* Both worlds were generated at Huge,
+  Standard variation, on November 29, which exercises the exponents 7 and 7.
+  The other pairs that no stock script passes (5 and 5, 6 and 5, 6 and 6)
+  have not run there; see [the first-run
+  list](Equus_Runtime_Verification.md#the-hintedworld-engine-runtime-checklist).
+* *The lattice is a power of two.* Its spacing therefore varies with the map
+  size, from 1.2 to 2.5 plots on the finest lattice. A feature narrower than
+  the spacing is carried by the overlays or not at all: the painted
+  Trottingham strait is as wide as the picture has it on a Huge map and
+  mostly its one-plot lane on a Standard one.
+* *Coarse lattices cost named places.* Halving the lattice below each world's
+  `fewest` was measured and rejected: on the Expanded world's Duel to Small
+  sizes the pinned sea lanes drown Manehattan, Klugetown and the Lost Lagoon
+  in a large share of maps. This is why Standard and Lively do not differ on
+  some sizes.
+* *Guarantees are the overlays', as before.* The fractal engine keeps the
+  continents apart because the lanes are laid over it, not because the fractal
+  cannot join them. A lane or link drawn for the painted coast assumes the
+  shore is within a plot or two of the picture; on a halved lattice the pinned
+  hints stand in for that. A new lane added to the tables should be checked
+  under both engines.
+* *Wrapping maps.* The fractal blends the picture's opposite edges over one
+  lattice interval; on a Toroid the Known World's land share falls by up to 6
+  points of the map at the coarsest lattice.
+* *Sea level in the Known World* is stronger than under the painted atlas
+  (about 7 points of the map against 2).
+
+## Combined age and engine options
+
+This integration combines `PyEquusStartingAges-ChatGPT` and
+`PyEquusHintedWorld`, which originally used the same zero-based index for
+separate options. The five-option table keeps World Wrap, Atlas variation
+and world selection at indices 0–2, reads Age of the World at 3 and Landmass
+engine at 4. Age does not select an engine and engine does not select an age.
+A missing age resolves to Harmony. A missing or invalid engine value resolves
+to Painted atlas, while a new five-option game defaults to HintedWorld fractal.
+Tests exercise the option labels and defaults, bounded legacy option reads,
+engine dispatch and the age callback with both engines. In a separate host
+comparison, all 60 combined atlas/engine/age/size settings reproduced the
+original engine branch's plot, terrain, feature and RNG outputs. The 30
+Painted atlas settings also reproduced the original Starting Ages outputs.
+The native DLL build record and live World Fade installation requirements are tracked in the
+[install manifest](Equus_World_Fade_Install.json).
+
 ## Runtime follow-up
 
 See [Equus runtime verification](Equus_Runtime_Verification.md) for the
-in-game procedure, the November 22 evidence, the expected dimensions of both
-worlds and the Expanded geography checklist. Generation of both worlds, the
-Climate setting, native diagnostic log collection, starting-position review,
-size and option coverage, and save/reload all remain **NOT RUN** for this
-revision.
+historical gameplay reports, expected dimensions and geography checks. The
+five-option layout in Custom Game, combined generation and age staging,
+native diagnostic logs and save/reload remain **NOT RUN** in Civilization IV
+for this combined revision.

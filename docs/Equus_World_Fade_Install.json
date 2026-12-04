@@ -7,7 +7,10 @@
     "expansion_base_commit": "d04d918ff7da846145e23025b95aa3472784b34a",
     "starting_age_source_branch": "PyEquusStartingAges",
     "starting_age_source_commit": "75fb396ac2d226c8d9cb71c4ece835e940042592",
-    "paired_script_note": "The paired script checks the DLL option count before reading a stored slot. A game with no fourth stored option uses Harmony without an out-of-bounds getter call. The first three option indices are unchanged."
+    "starting_age_integration_commit": "1aa16a55d46ad80abe4cf1c0c743cc7f75f1e70d",
+    "hinted_world_source_branch": "PyEquusHintedWorld",
+    "hinted_world_source_commit": "e3f823ab4affd35621c9dadafb1bdda912c34281",
+    "paired_script_note": "The first three option indices are unchanged. Slot 3 is Age of the World and falls back to Harmony when missing. Slot 4 is Landmass engine and falls back to Painted atlas when missing or invalid. New five-option games default to HintedWorld fractal. The script checks the DLL option count before reading a stored slot. Historical HintedWorld-only slot-3 settings are not migrated."
   },
   "native_build": {
     "repository": "SuperXANA/AdvCiv",
@@ -39,7 +42,7 @@
     {
       "source": "PrivateMaps/Equus.py",
       "destination": "PrivateMaps/Equus.py",
-      "sha256": "d20236cd36390d5ae0e22e26b2c5622f52efbbb4ae50e69b77dab202b5ac9137"
+      "sha256": "d46a02b1b4d7598f75484a8fc5d63ed186ff54d335e617697cdea8270becb874"
     },
     {
       "source": "Assets/XML/Terrain/CIV4PlotChangeAxisInfos.xml",
@@ -61,5 +64,5 @@
     "older_dll": "For ordinary Equus generation, install PrivateMaps/Equus.py and choose Harmony. The older DLL does not implement the age callback.",
     "world_fade_dll": "Install all four files and one verified DLL before launch, even if selecting Harmony. The axis table and schema are consumed during startup. The text file supplies tooltips."
   },
-  "runtime_verification": "NOT RUN. The native build and host fixtures do not verify installed game startup, map callbacks, visuals, gameplay or save/reload."
+  "runtime_verification": "NOT RUN for the combined script. Prior HintedWorld screenshots predate this layout. The native build and host fixtures do not verify installed game startup, map callbacks, visuals, gameplay or save/reload."
 }

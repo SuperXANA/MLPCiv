@@ -18,15 +18,24 @@ import hashlib
 import io
 import itertools
 from pathlib import Path
+import re
 import sys
 import types
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tests"))
+import civ_fractal  # CvFractal.cpp of AdvCiv 1.14, ported; shared with check_python24.py
+
 INSTALLED = ROOT / "PrivateMaps" / "Equus.py"
 BASELINE = ROOT / "tests" / "fixtures" / "Equus_02add351.py"
+# AdvCiv 1.14's own Assets/Python/CvMapGeneratorUtil.py, byte for byte. The
+# hinted engine subclasses its HintedWorld, so the harness runs the real one.
+UTILITY = ROOT / "tests" / "fixtures" / "CvMapGeneratorUtil_advc114.py"
 KNOWN, EXPANDED = 0, 1  # choices of the "Alternative Universe Expansions" option
+HINTED, ATLAS = 0, 1    # choices of the "Landmass engine" option
+HARMONY = 0           # the age most engine/geography tests are run under
 SIZES = ((7, 8), (10, 10), (12, 13), (16, 17),
          (19, 20), (24, 26), (30, 31))
 EXPANDED_SIZES = ((9, 6), (12, 8), (16, 11), (20, 14),
@@ -182,6 +191,22 @@ class World:
     def numPlots(self):
         return len(self.plots)
 
+    # The game asks the script for its wrap (getWrapX, getWrapY) before it
+    # builds the map; both read the World Wrap option, as this does.
+    def isWrapX(self):
+        return self.getCustomMapOption(0) in (1, 2)
+
+    def isWrapY(self):
+        return self.getCustomMapOption(0) == 2
+
+    def getMapFractalFlags(self):  # CvMap::getMapFractalFlags
+        flags = 0
+        if self.isWrapX():
+            flags |= civ_fractal.FracVals.FRAC_WRAP_X
+        if self.isWrapY():
+            flags |= civ_fractal.FracVals.FRAC_WRAP_Y
+        return flags
+
 
 class SeaLevelInfo:
     def __init__(self, change):
@@ -218,6 +243,56 @@ class ClassicDivision(ast.NodeTransformer):
         return self.generic_visit(node)
 
 
+class Python2Division(ClassicDivision):
+    """The same for AdvCiv's utility module, which is Python 2 code that
+    divides integers on purpose and also writes "x /= y"."""
+    def visit_AugAssign(self, node):
+        self.generic_visit(node)
+        if isinstance(node.op, ast.Div):
+            read = copy.deepcopy(node.target)
+            read.ctx = ast.Load()
+            call = ast.Call(func=ast.Name(id="__classic_division__", ctx=ast.Load()),
+                            args=[read, node.value], keywords=[])
+            return ast.copy_location(ast.Assign(targets=[node.target], value=call), node)
+        return node
+
+
+def python2_divide(left, right):
+    if isinstance(left, int) and isinstance(right, int):
+        return left // right
+    return left / right
+
+
+def shuffle(count, rand):
+    """CvUtil.shuffle, which is CvRandom::shuffle in the DLL."""
+    order = list(range(count))
+    for index in range(count):
+        other = rand.get(count - index, None) + index
+        order[index], order[other] = order[other], order[index]
+    return order
+
+
+_utility_code = []
+
+
+def utility_code():
+    """AdvCiv's CvMapGeneratorUtil.py compiled for this interpreter: its six
+    print statements become calls and "/" keeps its Python 2 meaning. Nothing
+    else is touched, so HintedWorld and FractalWorld run as the game has them."""
+    if not _utility_code:
+        source = UTILITY.read_text(encoding="ascii")
+        source, prints = re.subn(r"(?m)^(\s*)print (.+)$", r"\1print(\2)", source)
+        assert prints == 6, prints
+        tree = Python2Division().visit(ast.parse(source, str(UTILITY)))
+        ast.fix_missing_locations(tree)
+        _utility_code.append(compile(tree, str(UTILITY), "exec"))
+    return _utility_code[0]
+
+
+class GameOptionTypes:
+    GAMEOPTION_TRUE_STARTS = 0
+
+
 class Environment:
     def __init__(self, width=28, height=32, options=(0, 1), sea=0, seed=1234,
                  climate=TEMPERATE):
@@ -228,13 +303,38 @@ class Environment:
         self.axes = ["PLOT_CHANGE_AXIS_WINDIGO_WINTER",
                      "PLOT_CHANGE_AXIS_DAYBREAKERS_NOON",
                      "PLOT_CHANGE_AXIS_EVERFREE_OVERGROWTH"]
+        self.fractals = []  # every CyFractal that the script or the utility makes
+        environment = self
+
+        class CyFractal(civ_fractal.CyFractal):
+            def __init__(self):
+                civ_fractal.CyFractal.__init__(self)
+                environment.fractals.append(self)
+
         self.extensions = types.ModuleType("CvPythonExtensions")
         self.extensions.PlotTypes = PlotTypes
         self.extensions.CyMap = lambda: self.world
         self.extensions.CyGlobalContext = lambda: self
         self.extensions.CyTranslator = lambda: self
+        self.extensions.CyGame = lambda: self
+        self.extensions.CyFractal = CyFractal
+        self.extensions.GameOptionTypes = GameOptionTypes
+        helpers = types.ModuleType("CvUtil")
+        helpers.shuffle = shuffle
         self.utilities = types.ModuleType("CvMapGeneratorUtil")
-        environment = self
+        self.utilities.__dict__.update({"unicode": str, "xrange": range,
+                                        "__classic_division__": python2_divide})
+        old = {name: sys.modules.get(name) for name in ("CvPythonExtensions", "CvUtil")}
+        sys.modules["CvPythonExtensions"] = self.extensions
+        sys.modules["CvUtil"] = helpers
+        try:
+            exec(utility_code(), self.utilities.__dict__)
+        finally:
+            for name, value in old.items():
+                if value is None:
+                    del sys.modules[name]
+                else:
+                    sys.modules[name] = value
 
         class FeatureGenerator:
             def __init__(self):
@@ -256,10 +356,19 @@ class Environment:
                         self.addJunglesAtPlot(plot, x, y, latitude)
                         self.addForestsAtPlot(plot, x, y, latitude)
 
+        # The utility's own FeatureGenerator needs the game's feature XML and
+        # plot rules. Keep the simple stand-in above in its place, which is
+        # also what the pinned baseline was recorded with.
         self.utilities.FeatureGenerator = FeatureGenerator
 
     def getGame(self):
         return self
+
+    def getMap(self):
+        return self.world
+
+    def isOption(self, option):
+        return False  # no True Starts, the one option the utility asks about
 
     def getMapRand(self):
         return self.rand
@@ -451,15 +560,20 @@ def beside(spot, plots):
 
 
 def geography_problems(world_size, variation, sea, seed, bridges_are_land,
-                       climate=TEMPERATE):
-    """Generate one Expanded world and list everything wrong with its layout."""
+                       climate=TEMPERATE, engine=None):
+    """Generate one Expanded world and list everything wrong with its layout.
+    engine None means the fifth option is absent, which the painted atlas
+    draws; HINTED asks for the fractal engine."""
     loaded = []
     def tweak(module):
         module.EXPANDED_BRIDGES_ARE_LAND = bridges_are_land
         loaded.append(module)
     cells = EXPANDED_SIZES[world_size]
     width, height = cells[0] * 4, cells[1] * 4
-    result = generate(INSTALLED, world_size, (0, variation, EXPANDED), sea, seed, tweak=tweak,
+    options = (0, variation, EXPANDED)
+    if engine is not None:
+        options += (HARMONY, engine)
+    result = generate(INSTALLED, world_size, options, sea, seed, tweak=tweak,
                       climate=climate)
     plots, features = result[0], result[2]
     problems = []
@@ -518,6 +632,49 @@ def geography_problems(world_size, variation, sea, seed, bridges_are_land,
     return problems
 
 
+def known_survey(size, variation, sea, seed, tweak, climate=TEMPERATE, engine=None):
+    """Generate one Known World and report on its three continents. engine
+    as in geography_problems."""
+    cells = SIZES[size]
+    width, height = cells[0] * 4, cells[1] * 4
+    loaded = []
+    def both(module):
+        if tweak is not None:
+            tweak(module)
+        loaded.append(module)
+    options = (0, variation, KNOWN)
+    if engine is not None:
+        options += (HARMONY, engine)
+    plots = generate(INSTALLED, size, options, sea, seed, tweak=both, climate=climate)[0]
+    near = lambda place, land: nearest_land(plots, width, height, place, land)
+    equestria, griffonstone, dragons = [near(place, True) for place in
+                                        ((.40, .32), (.93, .33), (.93, .62))]
+    area = flood(plots, width, height, equestria, (1, 2, 3))
+    east = flood(plots, width, height, griffonstone, (1, 2, 3))
+    celestial = near((.78, .30), False)
+    ships = flood(plots, width, height, celestial, (0,), (), True)
+    core = (int(.810 * width), int((1 - .225) * height))
+    shift = (-.008, 0.0, .006)[sea]
+    causeway_plots = loaded[0]._known_strait(width, height, shift)[1]
+    # On foot (no peaks) from Equestria: does the walk reach the far
+    # side of the strait, anywhere on Griffonstone's part of the map?
+    on_foot = flood(plots, width, height, equestria, (1, 2))
+    return {"joined": griffonstone in area,
+            "walkable": any(x >= int(.88 * width) and y >= int(.55 * height)
+                            for x, y in on_foot),
+            "dragons apart": dragons not in area and dragons not in east,
+            "ships reach the top": any((x, height - 1) in ships for x in range(width)),
+            # Water north of the strait's narrows and the Celestial
+            # Sea: one body even by the loosest rule (touching at a
+            # corner), or two.
+            "one sea": near((.70, .03), False) in flood(plots, width, height,
+                                                        celestial, (0,)),
+            "causeway is flat": all(plots[y * width + x] == 1
+                                    for x, y in causeway_plots),
+            "isle": plots[core[1] * width + core[0]] != 0 and core not in area
+                    and core not in east}
+
+
 class EquusChecks(unittest.TestCase):
     def test_pinned_baseline_fixture(self):
         content = BASELINE.read_bytes()
@@ -553,6 +710,11 @@ class EquusChecks(unittest.TestCase):
                     "KnownClimateFeatureGenerator"}
         strait = {"_TROTTINGHAM_STRAIT", "_TROTTINGHAM_LANES", "KNOWN_BRIDGE_IS_LAND",
                   "_TROTTINGHAM_BRIDGE", "_GRIFFISH_ISLES", "_known_strait"}
+        hinted = {"LANDMASS_ENGINE", "HINTED_ENGINE", "ATLAS_ENGINE", "_HINT_SPACING",
+                  "_HINT_COARSER", "_RELIEF_FLAT", "_RELIEF_SPAN", "_RELIEF_HILLS",
+                  "_RELIEF_PEAK", "_RELIEF_NOISE", "_KNOWN_CELESTIAL_SEA", "_engine",
+                  "_hint_exponents", "EquusHintedWorld", "KnownHintedWorld",
+                  "ExpandedHintedWorld"}
         ages = {"WORLD_AGE", "AGE_HARMONY", "AGE_WINDIGO", "AGE_DAYBREAKER",
                 "AGE_EVERFREE", "AGE_RANDOM", "_WORLD_AGE_AXES",
                 "WORLD_AGE_TURNS_PERCENT", "_world_age", "applyStartingPlotChanges"}
@@ -575,7 +737,8 @@ class EquusChecks(unittest.TestCase):
         added = set(current) - {key(node) for node in baseline.body}
         tables = {name for name in added if name.startswith("_X_")}
         options = {"_raw_option", "_effective_option"}
-        self.assertEqual(added - tables, diagnostics | expansion | climates | strait | ages | options)
+        self.assertEqual(added - tables,
+                         diagnostics | expansion | climates | strait | hinted | ages | options)
         self.assertGreater(len(tables), 20)
 
     def test_install_layout(self):
@@ -598,34 +761,55 @@ class EquusChecks(unittest.TestCase):
             self.assertTrue(1.4 < cells[0] / cells[1] < 1.55, cells)  # the picture is 1.5 : 1
 
     def test_options(self):
-        for wrap, variation, atlas in itertools.product(range(3), range(3), range(2)):
-            env = Environment(options=(wrap, variation, atlas))
+        for wrap, variation, atlas, age, engine in itertools.product(
+                range(3), range(3), range(2), range(5), range(2)):
+            env = Environment(options=(wrap, variation, atlas, age, engine))
             module = env.load(INSTALLED)
-            self.assertEqual(module.getNumCustomMapOptions(), 4)
+            self.assertEqual(module.getNumCustomMapOptions(), 5)
             self.assertEqual(module.getWrapX(), wrap != 0)
             self.assertEqual(module.getWrapY(), wrap == 2)
             self.assertEqual(module._variation(), (0.5, 1.0, 1.5)[variation])
             self.assertEqual(module._expanded(), atlas == EXPANDED)
-            for index, choices in enumerate((3, 3, 2, 5)):
+            self.assertEqual(module._option(module.WORLD_AGE), age)
+            self.assertEqual(module._engine(), engine)
+            for index, choices in enumerate((3, 3, 2, 5, 2)):
                 self.assertEqual(module.getNumCustomMapOptionValues([index]), choices)
-                self.assertEqual(module.getCustomMapOptionDefault([index]), (0, 1, 0, 0)[index])
+                self.assertEqual(module.getCustomMapOptionDefault([index]), (0, 1, 0, 0, 0)[index])
                 self.assertFalse(module.isRandomCustomMapOption([index]))
                 self.assertTrue(module.getCustomMapOptionName([index]))
                 for choice in range(choices):
                     self.assertTrue(module.getCustomMapOptionDescAt([index, choice]))
         module = Environment().load(INSTALLED)
-        self.assertEqual((module.WORLD_WRAP, module.ATLAS_VARIATION, module.ATLAS_WORLD), (0, 1, 2))
+        self.assertEqual((module.WORLD_WRAP, module.ATLAS_VARIATION, module.ATLAS_WORLD,
+                          module.WORLD_AGE, module.LANDMASS_ENGINE), (0, 1, 2, 3, 4))
         self.assertEqual(module.getCustomMapOptionName([2]), "Alternative Universe Expansions")
         self.assertEqual(module.getCustomMapOptionDescAt([2, module.KNOWN_WORLD]),
                          'Equestria "Known World"')
         self.assertEqual(module.getCustomMapOptionDescAt([2, module.EXPANDED_WORLD]),
                          'Equestria "Expanded"')
-        # The fourth row is new; the first three keep their places and defaults.
-        self.assertEqual(module.WORLD_AGE, 3)
         self.assertEqual(module.getCustomMapOptionName([3]), "Age of the World")
         self.assertEqual([module.getCustomMapOptionDescAt([3, choice]) for choice in range(5)],
                          ["Harmony (no magical climate)", "Windigo Winter",
                           "Daybreaker's Noon", "Everfree Overgrowth", "Random"])
+
+        self.assertEqual(module.getCustomMapOptionName([4]), "Landmass engine")
+        self.assertEqual(module.getCustomMapOptionDescAt([4, module.HINTED_ENGINE]),
+                         "HintedWorld fractal")
+        self.assertEqual(module.getCustomMapOptionDescAt([4, module.ATLAS_ENGINE]),
+                         "Painted atlas")
+        self.assertEqual((HINTED, ATLAS), (module.HINTED_ENGINE, module.ATLAS_ENGINE))
+        # Custom Game offers the fractal engine first, and a new game stores
+        # that choice. A game that stores no fifth option, or nonsense, was
+        # or will be drawn by the painted atlas.
+        self.assertEqual(module.getCustomMapOptionDefault([4]), module.HINTED_ENGINE)
+        for stored in ((0, 1), (0, 1, KNOWN), (0, 1, EXPANDED),
+                       (0, 1, KNOWN, HARMONY), (0, 1, EXPANDED, 1)):
+            self.assertEqual(Environment(options=stored).load(INSTALLED)._engine(), ATLAS)
+        for invalid in (-1, 3, 999):
+            module = Environment(options=(invalid,) * 5).load(INSTALLED)
+            self.assertEqual([module._option(index) for index in range(3)], [0, 1, 0])
+            self.assertFalse(module._expanded())
+            self.assertEqual(module._engine(), ATLAS)
 
     def test_age_of_the_world(self):
         """applyStartingPlotChanges hands the chosen age to the DLL in one
@@ -639,9 +823,9 @@ class EquusChecks(unittest.TestCase):
             return env, module, module.applyStartingPlotChanges()
         ages = (None, "PLOT_CHANGE_AXIS_WINDIGO_WINTER", "PLOT_CHANGE_AXIS_DAYBREAKERS_NOON",
                 "PLOT_CHANGE_AXIS_EVERFREE_OVERGROWTH")
-        for atlas in (KNOWN, EXPANDED):
+        for atlas, engine in itertools.product((KNOWN, EXPANDED), (HINTED, ATLAS)):
             for choice, key in enumerate(ages):
-                env, module, result = run((0, 1, atlas, choice))
+                env, module, result = run((0, 1, atlas, choice, engine))
                 self.assertEqual(env.rand.calls, [])  # a named age rolls no dice
                 if key is None:
                     self.assertEqual((env.world.fades, result), ([], 0))
@@ -652,7 +836,7 @@ class EquusChecks(unittest.TestCase):
         # Random: one roll of the map's dice among Harmony and the three ages.
         seen = set()
         for seed in range(40):
-            env, module, result = run((0, 1, KNOWN, 4), seed=seed)
+            env, module, result = run((0, 1, KNOWN, 4, HINTED), seed=seed)
             self.assertEqual(module.AGE_RANDOM, 4)
             self.assertEqual([(upper, label) for upper, label, unused in env.rand.calls],
                              [(4, "Equus age of the world")])
@@ -663,7 +847,8 @@ class EquusChecks(unittest.TestCase):
             else:
                 self.assertEqual(env.world.fades, [(env.axes.index(ages[rolled]), 100)])
             # The same seed rolls the same age, as a network game needs.
-            self.assertEqual(run((0, 1, KNOWN, 4), seed=seed)[0].world.fades, env.world.fades)
+            self.assertEqual(run((0, 1, KNOWN, 4, ATLAS), seed=seed)[0].world.fades,
+                             env.world.fades)
         self.assertEqual(seen, {0, 1, 2, 3})
         # A game whose stored options hold no fourth entry is a Harmony game,
         # and so is one with a value that this script does not know.
@@ -691,29 +876,31 @@ class EquusChecks(unittest.TestCase):
         self.assertEqual(module._WORLD_AGE_AXES, ages)
 
     def test_missing_stored_option_slots_do_not_call_the_dll_getter(self):
-        for options in ((), (0, 1), (0, 1, EXPANDED)):
+        for options in ((), (0, 1), (0, 1, EXPANDED), (0, 1, EXPANDED, 1)):
             env = Environment(options=options)
             module = env.load(INSTALLED, True)
             output, errors = io.StringIO(), io.StringIO()
             with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
-                self.assertEqual(module.applyStartingPlotChanges(), 0)
-            self.assertIn("option[3] raw=-1 effective=0", output.getvalue())
+                self.assertEqual(module._engine(), ATLAS)
+                expected = [(0, 100)] if len(options) == 4 else []
+                self.assertEqual(module.applyStartingPlotChanges(), 1000 if expected else 0)
+            if len(options) < 4:
+                self.assertIn("option[3] raw=-1 effective=0", output.getvalue())
+            else:
+                self.assertIn("option[3] raw=1 effective=1", output.getvalue())
+            self.assertIn("option[4] raw=-1 effective=1", output.getvalue())
             self.assertNotIn("WARN", output.getvalue() + errors.getvalue())
-            self.assertEqual((env.world.fades, env.rand.calls), ([], []))
+            self.assertEqual((env.world.fades, env.rand.calls), (expected, []))
 
     def test_age_of_the_world_leaves_the_map_alone(self):
         """The option only matters after generation: the same seed draws the
         same map under every age, so the world that an age fades into is the
         one the other options describe."""
-        for atlas in (KNOWN, EXPANDED):
-            maps = [generate(INSTALLED, options=(0, 1, atlas, age), seed=77)
+        for atlas, engine in itertools.product((KNOWN, EXPANDED), (HINTED, ATLAS)):
+            maps = [generate(INSTALLED, options=(0, 1, atlas, age, engine), seed=77)
                     for age in range(5)]
             for other in maps[1:]:
                 self.assertEqual(other, maps[0])
-        for invalid in (-1, 3, 999):
-            module = Environment(options=(invalid, invalid, invalid)).load(INSTALLED)
-            self.assertEqual([module._option(index) for index in range(3)], [0, 1, 0])
-            self.assertFalse(module._expanded())
 
     def check_logs(self, size, options, sea, enabled):
         """Diagnostics describe a finished run exactly and report no trouble."""
@@ -966,43 +1153,7 @@ class EquusChecks(unittest.TestCase):
         ship passes, the two seas do not touch even at a corner, the causeway
         is flat land (under Rocky too) and Trottingham is still an island.
         Before the strait (table emptied) they were one land area."""
-        def survey(size, variation, sea, seed, tweak, climate=TEMPERATE):
-            cells = SIZES[size]
-            width, height = cells[0] * 4, cells[1] * 4
-            loaded = []
-            def both(module):
-                if tweak is not None:
-                    tweak(module)
-                loaded.append(module)
-            plots = generate(INSTALLED, size, (0, variation, KNOWN), sea, seed, tweak=both,
-                             climate=climate)[0]
-            near = lambda place, land: nearest_land(plots, width, height, place, land)
-            equestria, griffonstone, dragons = [near(place, True) for place in
-                                                ((.40, .32), (.93, .33), (.93, .62))]
-            area = flood(plots, width, height, equestria, (1, 2, 3))
-            east = flood(plots, width, height, griffonstone, (1, 2, 3))
-            celestial = near((.78, .30), False)
-            ships = flood(plots, width, height, celestial, (0,), (), True)
-            core = (int(.810 * width), int((1 - .225) * height))
-            shift = (-.008, 0.0, .006)[sea]
-            causeway_plots = loaded[0]._known_strait(width, height, shift)[1]
-            # On foot (no peaks) from Equestria: does the walk reach the far
-            # side of the strait, anywhere on Griffonstone's part of the map?
-            on_foot = flood(plots, width, height, equestria, (1, 2))
-            return {"joined": griffonstone in area,
-                    "walkable": any(x >= int(.88 * width) and y >= int(.55 * height)
-                                    for x, y in on_foot),
-                    "dragons apart": dragons not in area and dragons not in east,
-                    "ships reach the top": any((x, height - 1) in ships for x in range(width)),
-                    # Water north of the strait's narrows and the Celestial
-                    # Sea: one body even by the loosest rule (touching at a
-                    # corner), or two.
-                    "one sea": near((.70, .03), False) in flood(plots, width, height,
-                                                                celestial, (0,)),
-                    "causeway is flat": all(plots[y * width + x] == 1
-                                            for x, y in causeway_plots),
-                    "isle": plots[core[1] * width + core[0]] != 0 and core not in area
-                            and core not in east}
+        survey = known_survey
         def causeway(module):
             module.KNOWN_BRIDGE_IS_LAND = True
         cases = set(itertools.product(range(len(SIZES)), range(3), range(3), (11,)))
@@ -1576,6 +1727,361 @@ class EquusChecks(unittest.TestCase):
             actual = (plots, terrains, [p.feature for p in env.world.plots], env.rand.calls, result)
             self.assertEqual(actual, expected[:5])
 
+    # ---- The HintedWorld engine (the "Landmass engine" option) -------------
+
+    def test_utility_fixture_is_pinned(self):
+        """tests/fixtures/CvMapGeneratorUtil_advc114.py is AdvCiv 1.14's file:
+        this is the git blob id of Assets/Python/CvMapGeneratorUtil.py there."""
+        content = UTILITY.read_bytes()
+        blob = b"blob " + str(len(content)).encode("ascii") + b"\0" + content
+        self.assertEqual(hashlib.sha1(blob).hexdigest(),
+                         "08c4c7f84ee6db9cc28e90f8059b74f7145cc47c")
+
+    def test_fractal_port(self):
+        """What the engine relies on in CvFractal: a hint is the height at its
+        lattice point; between hints that agree the dice move a point by 64
+        at most on the finest lattice, 96 on a halved one and 112 on a
+        quartered one, so never as much as 128;
+        the lattice has one row and column more where the map does not wrap,
+        a hinted fractal is never polar and keeps the exponents it is given,
+        and getHeightFromPercent() is the DLL's binary search."""
+        flags = civ_fractal.FracVals
+        hints = [(7 * index) % 256 for index in range(33 * 33)]
+        fractal = civ_fractal.CyFractal()
+        fractal.fracInitHints(64, 64, 5, MapRand(5), 0, hints, 6, 6)
+        self.assertEqual(fractal.hints_size, (33, 33))
+        self.assertEqual((fractal.iFracX, fractal.iFracY, fractal.iSmooth), (64, 64, 1))
+        for x, y in itertools.product(range(32), repeat=2):
+            self.assertEqual(fractal.getHeight(2 * x, 2 * y), hints[y * 33 + x])
+        for grain, reach in ((5, 64), (4, 96), (3, 112)):
+            count = (1 << grain) + 1
+            for value in (255, 0):
+                flat = civ_fractal.CyFractal()
+                flat.fracInitHints(64, 64, grain, MapRand(grain), 0, [value] * (count * count), 6, 6)
+                heights = [flat.getHeight(x, y) for x in range(64) for y in range(64)]
+                if value:
+                    self.assertGreaterEqual(min(heights), 255 - reach, grain)
+                else:
+                    self.assertLess(max(heights), reach, grain)
+                self.assertGreater(len(set(heights)), 32)  # and the dice were thrown
+        # One lattice column fewer where the map wraps; the wrong size is refused.
+        wrapped = civ_fractal.CyFractal()
+        wrapped.fracInitHints(64, 64, 5, MapRand(1), flags.FRAC_WRAP_X, [9] * (32 * 33), 6, 6)
+        self.assertEqual(wrapped.hints_size, (32, 33))
+        for wrong in ([9] * (33 * 33), [9] * (32 * 33 - 1)):
+            self.assertRaises(ValueError, civ_fractal.CyFractal().fracInitHints,
+                              64, 64, 5, MapRand(1), flags.FRAC_WRAP_X, wrong, 6, 6)
+        for wrong in ([9.0] * (33 * 33), [256] * (33 * 33), [-1] * (33 * 33), [None] * (33 * 33)):
+            self.assertRaises(ValueError, civ_fractal.CyFractal().fracInitHints,
+                              64, 64, 5, MapRand(1), 0, wrong, 6, 6)
+        # Unequal exponents, as on the Expanded world's middle sizes: 64 x 32 intervals.
+        wide = civ_fractal.CyFractal()
+        wide.fracInitHints(96, 64, 5, MapRand(2), 0, [200] * (65 * 33), 7, 6)
+        self.assertEqual((wide.iFracX, wide.iFracY, wide.hints_size), (128, 64, (65, 33)))
+        # advc.137 reshapes an unhinted fractal on a tall map, never a hinted one.
+        tall = civ_fractal.CyFractal()
+        tall.fracInit(96, 104, 3, MapRand(3), 0, 7, 6)
+        self.assertEqual((tall.iFracXExp, tall.iFracYExp), (8, 8))
+        tall.fracInitHints(96, 104, 5, MapRand(3), flags.FRAC_POLAR, [200] * (65 * 33), 7, 6)
+        self.assertEqual((tall.iFracXExp, tall.iFracYExp, tall.flags), (7, 6, 0))
+        plain = civ_fractal.CyFractal()
+        plain.fracInit(64, 64, 3, MapRand(4), 0, 6, 6)
+        cells = [plain.frac[x][y] for x in range(64) for y in range(64)]
+        self.assertEqual(plain.getHeightFromPercent(0), 0)  # its search starts there, and stops
+        for percent in (3, 38, 50, 77, 100):
+            line = plain.getHeightFromPercent(percent)
+            below = lambda height: 100 * sum(1 for cell in cells if cell < height) // len(cells)
+            self.assertLessEqual(below(line), percent)
+            self.assertTrue(line >= 254 or below(line + 1) > percent, percent)
+
+    def hinted_world(self, atlas, size, variation=1, wrap=0, sea=1, seed=1234, tweak=None):
+        """An engine object that has drawn its map: (module, engine, plots)."""
+        cells = WORLD_SIZES[atlas][size]
+        env = Environment(cells[0] * 4, cells[1] * 4, (wrap, variation, atlas, HARMONY, HINTED), sea, seed)
+        module = env.load(INSTALLED)
+        if tweak is not None:
+            tweak(module)
+        engine = (module.KnownHintedWorld, module.ExpandedHintedWorld)[atlas](0.0)
+        plots = engine.generatePlotTypes()
+        self.assertEqual(env.integer_divisions, 0)
+        return module, engine, plots
+
+    def test_hinted_lattices(self):
+        """The lattice for each world, size and Atlas variation, as intervals
+        east-west by north-south; CvFractal's two exponents; and that the
+        hint lists have the size the DLL expects under every wrap."""
+        expected = (
+            # Known World: (exponents), Subtle, Standard, Lively
+            (((5, 5), (16, 16), (16, 16), (16, 16)),
+             ((6, 6), (32, 32), (16, 16), (16, 16)),
+             ((6, 6), (32, 32), (16, 16), (16, 16)),
+             ((6, 6), (32, 32), (16, 16), (16, 16)),
+             ((6, 6), (32, 32), (16, 16), (16, 16)),
+             ((7, 7), (64, 64), (32, 32), (16, 16)),
+             ((7, 7), (64, 64), (32, 32), (16, 16))),
+            # Expanded: a wider lattice where the map has room for it
+            (((5, 5), (16, 16), (16, 16), (16, 16)),
+             ((6, 5), (32, 16), (32, 16), (32, 16)),
+             ((6, 6), (32, 32), (32, 32), (32, 32)),
+             ((7, 6), (64, 32), (32, 16), (32, 16)),
+             ((7, 6), (64, 32), (32, 16), (32, 16)),
+             ((7, 7), (64, 64), (32, 32), (32, 32)),
+             ((7, 7), (64, 64), (32, 32), (32, 32))))
+        for atlas, size, variation, wrap in itertools.product(range(2), range(7), range(3),
+                                                              range(3)):
+            if wrap and (size + variation) % 3:
+                continue  # every wrap, on a third of the cases
+            with self.subTest(atlas=atlas, size=size, variation=variation, wrap=wrap):
+                module, engine, plots = self.hinted_world(atlas, size, variation, wrap)
+                exponents, finest = expected[atlas][size][0], expected[atlas][size][1]
+                intervals = expected[atlas][size][1 + variation]
+                self.assertEqual((engine.fracXExp, engine.fracYExp), exponents)
+                edge_x, edge_y = int(wrap == 0), int(wrap != 2)
+                self.assertEqual((engine.w, engine.h),
+                                 (intervals[0] + edge_x, intervals[1] + edge_y))
+                self.assertEqual((engine.reliefW, engine.reliefH),
+                                 (finest[0] + edge_x, finest[1] + edge_y))
+                self.assertEqual(engine.continentsFrac.hints_size, (engine.w, engine.h))
+                self.assertEqual(engine.hillsFrac.hints_size, (engine.reliefW, engine.reliefH))
+                self.assertEqual(engine.coarser, (finest[0] // intervals[0]).bit_length() - 1)
+                # One interpolation pass on the finest lattice, one more per halving.
+                self.assertEqual(engine.continentsFrac.iSmooth, 1 + engine.coarser)
+                self.assertEqual(engine.hillsFrac.iSmooth, 1)
+                self.assertEqual(engine.continentsFrac.flags, (0, 1, 3)[wrap])
+                # Hints at least _HINT_SPACING plots apart on the finest lattice.
+                cells = WORLD_SIZES[atlas][size]
+                self.assertGreaterEqual(min(cells[0] * 4 / finest[0], cells[1] * 4 / finest[1]),
+                                        module._HINT_SPACING)
+                self.assertEqual(len(plots), cells[0] * cells[1] * 16)
+        # The dial: no halving at all, and more than any map allows.
+        for coarser, expected_steps in (((0, 0, 0), 0), ((5, 5, 5), 2)):
+            def dial(module):
+                module._HINT_COARSER = coarser
+            engine = self.hinted_world(KNOWN, 5, 2, tweak=dial)[1]
+            self.assertEqual(engine.coarser, expected_steps)
+        self.assertEqual(self.hinted_world(KNOWN, 0, 2, tweak=dial)[1].coarser, 0)
+
+    def test_naming_the_painted_atlas_changes_nothing(self):
+        """Choosing "Painted atlas" draws, plot for plot and die for die, the
+        map of a game that stores no fifth option."""
+        for atlas, size, sea, climate in ((KNOWN, 0, 1, TEMPERATE), (KNOWN, 3, 0, ROCKY),
+                                          (EXPANDED, 1, 2, TEMPERATE), (EXPANDED, 3, 1, COLD)):
+            stored = generate(INSTALLED, size, (0, 2, atlas), sea, 77, climate=climate)
+            named = generate(INSTALLED, size, (0, 2, atlas, HARMONY, ATLAS), sea, 77, climate=climate)
+            self.assertEqual(stored[:5], named[:5])
+            hinted = generate(INSTALLED, size, (0, 2, atlas, HARMONY, HINTED), sea, 77, climate=climate)
+            self.assertNotEqual(stored[0], hinted[0])
+
+    def test_hinted_generation(self):
+        """The fractal engine at every size, wrap, variation and sea level,
+        in both worlds: diagnostics change nothing and report a clean run,
+        the dice are the fractal's, and the map has the painted atlas's
+        shares of land, hills and peaks to within a few points."""
+        for atlas in (KNOWN, EXPANDED):
+            sizes = WORLD_SIZES[atlas]
+            cases = {(size, 0, 1, 1) for size in range(len(sizes))}
+            cases.update((0, wrap, variation, 1)
+                         for wrap, variation in itertools.product(range(3), repeat=2))
+            cases.update((3, 0, variation, sea)
+                         for variation, sea in itertools.product(range(3), repeat=2))
+            cases.update((5, wrap, 2, 1) for wrap in range(3))
+            for size, wrap, variation, sea in sorted(cases):
+                with self.subTest(atlas=atlas, size=size, wrap=wrap, variation=variation, sea=sea):
+                    options = (wrap, variation, atlas, HARMONY, HINTED)
+                    disabled = generate(INSTALLED, size, options, sea, diagnostics=False)
+                    enabled = generate(INSTALLED, size, options, sea, diagnostics=True)
+                    self.assertEqual(disabled[:5], enabled[:5])
+                    self.assertEqual(disabled[5:], ("", ""))
+                    self.check_logs(size, options, sea, enabled)
+                    labels = {call[1] for call in disabled[3]}
+                    self.assertTrue({"Fractal Gen 2", "Fractal Gen 3", "Fractal Gen 4"} <= labels)
+                    self.assertNotIn("Fractal Gen", labels)  # no unhinted fractal is made
+                    self.assertNotIn("Equus relief", labels)
+                    self.assertNotIn("Equus expanded relief", labels)
+                    self.assertEqual(set(disabled[2]) - {31}, {-1, 30, 32})
+                    painted = generate(INSTALLED, size, (wrap, variation, atlas, HARMONY, ATLAS), 1)
+                    normal = disabled
+                    if sea != 1:
+                        normal = generate(INSTALLED, size, options, 1)
+                    shares = []
+                    for plots in (painted[0], normal[0]):
+                        land = float(sum(1 for plot in plots if plot))
+                        shares.append((land / len(plots), plots.count(2) / land,
+                                       plots.count(3) / land))
+                    # On a wrapping map the fractal knits the picture's
+                    # opposite edges together over the last lattice interval,
+                    # which costs the Known World some of its northern rim.
+                    margin = (.04, .08, .08)[wrap]
+                    if size == 0:
+                        margin += .02  # a few hundred land plots: one seed's luck shows
+                    for before, now in zip(*shares):
+                        self.assertLess(abs(now - before), margin, shares)
+
+    def test_hinted_seed_variation_and_sea_level(self):
+        """A seed is a map; another seed or variation is another map; and the
+        Sea Level option moves the waterline at every size, by about the
+        stock maps' eight points of the map for a low sea and six for a high."""
+        land = lambda result: sum(1 for plot in result[0] if plot) / float(len(result[0]))
+        for atlas in (KNOWN, EXPANDED):
+            options = (0, 1, atlas, HARMONY, HINTED)
+            first = generate(INSTALLED, 2, options, seed=17)
+            self.assertEqual(first[:5], generate(INSTALLED, 2, options, seed=17)[:5])
+            self.assertNotEqual(first[0], generate(INSTALLED, 2, options, seed=18)[0])
+            for variation in (0, 2):
+                self.assertNotEqual(first[0], generate(INSTALLED, 2, (0, variation, atlas, HARMONY, HINTED),
+                                                       seed=17)[0])
+            for size in range(len(WORLD_SIZES[atlas])):
+                low, normal, high = [land(generate(INSTALLED, size, options, sea)) for sea in range(3)]
+                self.assertTrue(.04 < low - normal < .11, (atlas, size, low, normal))
+                self.assertTrue(.03 < normal - high < .09, (atlas, size, normal, high))
+
+    def test_hinted_known_world_has_three_continents(self):
+        """As test_known_world_has_three_continents, for the fractal engine:
+        three continents and an open strait at every size, variation and sea
+        level; with the causeway, two continents joined on foot."""
+        def causeway(module):
+            module.KNOWN_BRIDGE_IS_LAND = True
+        cases = set(itertools.product(range(len(SIZES)), range(3), range(3), (11,)))
+        cases.update(itertools.product(range(len(SIZES)), (2,), (0,), (12, 13, 14)))
+        for size, variation, sea, seed in sorted(cases):
+            with self.subTest(size=size, variation=variation, sea=sea, seed=seed):
+                found = known_survey(size, variation, sea, seed, None, engine=HINTED)
+                # "one sea" asks about the water nearest one point of the sea
+                # behind the Yaket Range. On a coarse lattice under a low sea
+                # that bay can silt up to little more than its lane, and the
+                # nearest water is then a pond. That the lane is open is what
+                # "ships reach the top" checks.
+                del found["one sea"]
+                self.assertEqual(found,
+                                 {"joined": False, "walkable": False, "dragons apart": True,
+                                  "ships reach the top": True,
+                                  "causeway is flat": True, "isle": True})
+        bridged = set(itertools.product(range(len(SIZES)), range(3), (0, 2), (21, 22)))
+        for size, variation, sea, seed in sorted(bridged):
+            for climate in (TEMPERATE, ROCKY):
+                if climate == ROCKY and seed != 21:
+                    continue
+                with self.subTest(size=size, variation=variation, sea=sea, seed=seed,
+                                  causeway=True, climate=CLIMATE_NAMES[climate]):
+                    self.assertEqual(known_survey(size, variation, sea, seed, causeway, climate,
+                                                  HINTED),
+                                     {"joined": True, "walkable": True, "dragons apart": True,
+                                      "ships reach the top": False, "one sea": False,
+                                      "causeway is flat": True, "isle": True})
+
+    def test_hinted_expanded_geography(self):
+        """As test_expanded_geography, for the fractal engine: every named
+        place and sea is there, the three mainlands are apart or joined as
+        the bridges say, and ships reach every sea."""
+        cases = set(itertools.product(range(len(EXPANDED_SIZES)), (1,), (1,), (1234, 7)))
+        cases.update(itertools.product(range(len(EXPANDED_SIZES)), (0, 2), (0, 2), (99,)))
+        for size, variation, sea, seed in sorted(cases):
+            for bridges_are_land in (True, False):
+                with self.subTest(size=size, variation=variation, sea=sea, seed=seed,
+                                  bridges_are_land=bridges_are_land):
+                    self.assertEqual(geography_problems(size, variation, sea, seed,
+                                                        bridges_are_land, engine=HINTED), [])
+
+    def test_hinted_geography_in_every_climate(self):
+        for climate in range(1, len(CLIMATES)):
+            for size, variation, sea, seed in ((0, 1, 1, 5), (2, 2, 0, 11), (3, 1, 1, 99),
+                                               (5, 1, 2, 7), (6, 0, 1, 3)):
+                for bridges_are_land in (True, False):
+                    with self.subTest(climate=CLIMATE_NAMES[climate], size=size, seed=seed,
+                                      bridges_are_land=bridges_are_land):
+                        self.assertEqual(geography_problems(
+                            size, variation, sea, seed, bridges_are_land, climate, HINTED), [])
+            for size in (0, 3, 5):
+                found = known_survey(size, 1, 1, 31, None, climate, HINTED)
+                self.assertEqual((found["joined"], found["dragons apart"],
+                                  found["ships reach the top"]), (False, True, True))
+
+    def test_hinted_relief_follows_the_picture(self):
+        """The ranges stand where the picture has them: nearly every peak
+        lies on a painted range, the Crystal Empire's basin is level, no pass
+        and no plot beside a causeway is a peak, and the shares of hills and
+        peaks are the ones that paintRelief() read off the picture."""
+        for atlas, size, variation in ((KNOWN, 5, 0), (KNOWN, 3, 2), (KNOWN, 0, 1),
+                                       (EXPANDED, 5, 1), (EXPANDED, 2, 2)):
+            with self.subTest(atlas=atlas, size=size, variation=variation):
+                def bridges(module):
+                    module.KNOWN_BRIDGE_IS_LAND = True
+                module, engine, plots = self.hinted_world(atlas, size, variation, tweak=bridges)
+                width, height = engine.iNumPlotsX, engine.iNumPlotsY
+                peaks = on_range = 0
+                land = [index for index, plot in enumerate(plots) if plot]
+                for index in land:
+                    x, y = index % width, index // width
+                    spot = engine.spot((x + .5) / width, 1 - (y + .5) / height)
+                    if plots[index] == 3:
+                        peaks += 1
+                        on_range += engine.crestAt(spot[2], spot[3]) > .2
+                        self.assertFalse(module._in_biome(spot[2], spot[3], engine.passes), (x, y))
+                    if module._in_biome(spot[0], spot[1], engine.basins):
+                        self.assertEqual(plots[index], 1, (x, y))
+                self.assertGreater(on_range, .9 * peaks)
+                self.assertTrue(engine.causeways)
+                for x, y in engine.causeways:
+                    self.assertEqual(plots[y * width + x], 1)
+                    for dx, dy in STEPS:
+                        if 0 <= x + dx < width and 0 <= y + dy < height:
+                            self.assertNotEqual(plots[(y + dy) * width + x + dx], 3)
+                self.assertTrue(.02 < engine.peakShare < engine.highShare < .6)
+                high = sum(1 for index in land if plots[index] != 1) / float(len(land))
+                self.assertLess(abs(high - engine.highShare), .04)
+                self.assertLess(abs(plots.count(3) / float(len(land)) - engine.peakShare), .03)
+
+    def test_coarse_lattices_pin_the_fixed_plots(self):
+        """On a halved lattice the hint nearest every sea-lane plot is open
+        sea and the hint nearest every causeway plot is solid ground, so the
+        fractal itself keeps them; on the finest lattice nothing is pinned.
+        Either way the lane plots are water and the causeway plots land."""
+        def bridges(module):
+            module.KNOWN_BRIDGE_IS_LAND = True
+        for atlas, size, variation in ((KNOWN, 5, 0), (KNOWN, 5, 2), (KNOWN, 3, 1),
+                                       (EXPANDED, 5, 0), (EXPANDED, 5, 1), (EXPANDED, 3, 2)):
+            with self.subTest(atlas=atlas, size=size, variation=variation):
+                module, engine, plots = self.hinted_world(atlas, size, variation, tweak=bridges)
+                width, height = engine.iNumPlotsX, engine.iNumPlotsY
+                self.assertEqual(engine.coarser > 0, variation > 0)
+                self.assertTrue(engine.channels and engine.causeways)
+                self.assertFalse(engine.channels & engine.causeways)
+                nearest = lambda x, y: engine.getValue(
+                    int(x * (engine.w - 1) / float(width) + .5),
+                    int(y * (engine.h - 1) / float(height) + .5))
+                under_land = set(nearest(x, y) for x, y in engine.causeways)
+                under_sea = set(nearest(x, y) for x, y in engine.channels)
+                if engine.coarser:
+                    self.assertEqual(under_land, {255})
+                    self.assertLessEqual(under_sea, {0, 255})  # 255: a bridge crosses the lane
+                else:
+                    self.assertGreater(len(under_sea), 2)      # graded hints, as painted
+                for x, y in engine.channels:
+                    self.assertEqual(plots[y * width + x], 0)
+                for x, y in engine.causeways:
+                    self.assertEqual(plots[y * width + x], 1)
+                # The lattice's own share of sea is what sets the waterline.
+                self.assertTrue(30 < engine.waterPercent < 60)
+
+    def test_hinted_errors_propagate(self):
+        class SentinelError(Exception):
+            pass
+        for diagnostics in (False, True):
+            for atlas, dependency in ((KNOWN, "KnownHintedWorld"),
+                                      (EXPANDED, "ExpandedHintedWorld")):
+                env = Environment(options=(0, 1, atlas, HARMONY, HINTED))
+                module = env.load(INSTALLED, diagnostics)
+                sentinel = SentinelError("equus test injected failure")
+                def fail(*args):
+                    raise sentinel
+                setattr(module, dependency, fail)
+                output, errors = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+                    with self.assertRaises(SentinelError) as caught:
+                        module.generatePlotTypes()
+                self.assertIs(caught.exception, sentinel)
+                self.assertEqual("Traceback" in output.getvalue() + errors.getvalue(), diagnostics)
+
     def test_python24_source_guard(self):
         # A focused guard, not a replacement for CPython 2.4 compilation.
         source = INSTALLED.read_text(encoding="ascii")
@@ -1614,6 +2120,12 @@ class EquusChecks(unittest.TestCase):
         report = subprocess.run([interpreter, str(ROOT / "tests" / "check_python24.py"), "--digests"],
                                 capture_output=True, text=True, check=True).stdout
         lines = [line.split() for line in report.splitlines() if line.startswith("digest ")]
+        hinted = [line.split() for line in report.splitlines() if line.startswith("hinted ")]
+        self.assertEqual(len(hinted), 2 * (len(SIZES) + len(CLIMATES) - 1))
+        for unused, atlas, size, wrap, variation, sea, climate, value in hinted:
+            options = (int(wrap), int(variation), int(atlas), HARMONY, HINTED)
+            here = generate(INSTALLED, int(size), options, int(sea), climate=int(climate))
+            self.assertEqual(map_digest(here), value, ("hinted", atlas, size, climate))
         self.assertEqual(len(lines), 3 * len(SIZES) + 2 * (len(CLIMATES) - 1) + 1)
         def causeway(module):
             module.KNOWN_BRIDGE_IS_LAND = True

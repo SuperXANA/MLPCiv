@@ -21,6 +21,97 @@ The option is the third row of the script's `CvMapOptions` table, so World Wrap
 and Atlas variation keep their positions and defaults. A game whose stored
 options have no third entry is a Known World game.
 
+## Custom Game option slots
+
+| Script index (zero-based) | Custom Game row | Default for a new game |
+| --- | --- | --- |
+| 0 | World Wrap | Flat |
+| 1 | Atlas variation | Standard |
+| 2 | Alternative Universe Expansions | Equestria "Known World" |
+| 3 | Age of the World | Harmony (no magical climate) |
+| 4 | Landmass engine | HintedWorld fractal |
+
+Age of the World and Landmass engine are independent. Without a stored age
+slot the script uses Harmony. Without a valid stored engine choice it uses
+Painted atlas, preserving the engine used by the Age of the World branch.
+The older HintedWorld-only branch used slot 3 for its engine. Its saved option
+values are not migrated by this script. When switching from that branch,
+restart BtS and choose the age and engine explicitly in a fresh Custom Game.
+
+## Two landmass engines
+
+The fifth map option, **Landmass engine**, chooses what draws the coasts and
+the relief. Both engines read the same atlas tables; terrain, forests, climates
+and the straits and causeways use shared code.
+
+| Choice | What draws the land |
+| --- | --- |
+| HintedWorld fractal (default in a new Custom Game) | The game's own fractal generator, handed the atlas as a lattice of hints through `CvMapGeneratorUtil.HintedWorld`, the way Pangaea's Solid shoreline uses it |
+| Painted atlas | The engine that was verified in the game, untouched: every plot is read straight off the shore tables |
+
+The playtester generated both worlds at Huge size and Standard variation on
+`PyEquusHintedWorld` (reported November 29, 2026). That test predates the
+five-option integration. The offline harness runs against AdvCiv 1.14's
+`CvMapGeneratorUtil.py` and a port of its `CvFractal.cpp`. See the
+[runtime checklist](docs/Equus_Runtime_Verification.md#the-hintedworld-engine-runtime-checklist)
+for what still needs a game test.
+
+![Both worlds at Huge under each engine, from the test harness](docs/equus_hinted_preview.png)
+
+* **A hint is a pinned height, not a tile.** `CvFractal` builds its height map
+  by midpoint displacement from a coarse lattice of points. `fracInitHints()`
+  takes that lattice from the script: one byte per point. The generator is free
+  only *between* the points, where it adds up to 64, then 32, then 16. The
+  lattice has a power of two of intervals each way, so "smaller and smaller
+  blocks" means halving the spacing, down to one hint every plot or two.
+* **Two lattices are read off the atlas.** The *coast* lattice holds, for each
+  point, the share of its cell that the shore tables cover (0 open sea, 255
+  inland); the coastline forms where those hints cross the waterline, and the
+  dice move it by less than one lattice spacing. The *relief* lattice holds
+  the crest of the nearest painted range and feeds the hills fractal, so the
+  Crystal Mountains and Canterlot stand where the picture has them. How much of
+  the land is hills and peaks is worked out from the picture; the fractal only
+  chooses which plots.
+* **Atlas variation is the size of the blocks.** Subtle uses the finest
+  lattice the map allows, Standard halves it and Lively halves it again,
+  wherever the map can afford that. The classic smooth warp is kept too.
+
+  | Lattice intervals (east-west x north-south) | Duel | Tiny | Small | Standard | Large | Huge | XXL |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Known World, Subtle | 16x16 | 32x32 | 32x32 | 32x32 | 32x32 | 64x64 | 64x64 |
+  | Known World, Standard | 16x16 | 16x16 | 16x16 | 16x16 | 16x16 | 32x32 | 32x32 |
+  | Known World, Lively | 16x16 | 16x16 | 16x16 | 16x16 | 16x16 | 16x16 | 16x16 |
+  | Expanded, Subtle | 16x16 | 32x16 | 32x32 | 64x32 | 64x32 | 64x64 | 64x64 |
+  | Expanded, Standard and Lively | 16x16 | 32x16 | 32x32 | 32x16 | 32x16 | 32x32 | 32x32 |
+
+  The Expanded world never goes below 32 intervals along its longer side:
+  measured over some hundreds of maps, a coarser lattice drowns Manehattan,
+  Klugetown and the Lost Lagoon on its smaller sizes.
+* **One-plot features are laid over the fractal.** A fractal cannot promise
+  anything a plot wide, so the sea lanes, causeways, land links, island cores,
+  lakes, basins and passes come from the same tables as before, after the
+  fractal has answered. On a halved lattice each lane and causeway plot also
+  pins the hint nearest to it, so that the fractal itself keeps the sea open or
+  the ground solid there.
+* **Sea level** moves the waterline as on a stock map: Low bares about eight
+  points of the map and High drowns about six. That is what the painted
+  Expanded world does already; the painted Known World moves about two.
+* **World wrap.** The fractal knits a wrapping map's opposite edges together
+  over the last lattice interval, where the painted atlas simply butts them.
+  The Known World loses a little of its northern rim to that on a Toroid.
+
+To compare the engines without launching the game:
+
+```sh
+python3 tests/preview_equus.py --world 0 --size 5 --seed 7 --engine 0
+python3 tests/preview_equus.py --world 0 --size 5 --seed 7 --engine 1
+```
+
+The dials are at the head of the engine's block in `Equus.py`:
+`_HINT_COARSER` (halvings for Subtle, Standard and Lively; `(0, 0, 0)` keeps
+every setting on the finest lattice), `_HINT_SPACING`, each world's `fewest`,
+and the three `_RELIEF_` numbers.
+
 ## The Known World's three continents
 
 The original script ran land across the whole top of the map, so Equestria and
@@ -65,7 +156,8 @@ Civilization IV the playtester has generated and auto-played the Expanded
 world with its Celestial Sea widened (reported November 28, 2026); see the
 [runtime evidence](docs/Equus_Runtime_Verification.md). **The later additions (the Climate option in both worlds, the wider Inland Sea
 and the two rims, and the Known World's Trottingham strait) have not yet been
-seen in the game.**
+seen in the game under the painted atlas.** The HintedWorld engine, which reads
+the same tables, has drawn both worlds of this revision there (November 29).
 
 ## Climate and sea level
 
@@ -95,9 +187,9 @@ tabulated above `_Climate` in `Equus.py`.
 ## Age of the World: magical climates
 
 The fourth map option, **Age of the World**, can lay a magical climate over
-either world. It is a *temporary* layer: the atlas, the game's Climate and Sea
-Level settings and the starting positions are all worked out first, exactly as
-without it, and they decide the map that the age fades into.
+either world with either landmass engine. It is a *temporary* layer. The atlas,
+the game's Climate and Sea Level settings, and the starting positions are all
+worked out first. They decide the map that the age fades into.
 
 | Choice | What the land looks like | What sets the pace |
 | --- | --- | --- |
@@ -147,7 +239,8 @@ configurations passed, with zero warnings or errors in the inspected MSBuild
 logs. The host fixture covers DLL staging logic and `tests/check_equus.py`
 covers the map callback. Use the
 [runtime checklist](docs/Equus_Runtime_Verification.md#december-3-2026-the-age-of-the-world-option-not-yet-seen-in-the-game)
-to check XML loading, staging, and save/reload with the actual game.
+to check XML loading, staging, and save/reload with the actual game. The
+combined five-option script has not yet been playtested.
 
 ## Reading and editing the atlas tables
 
@@ -220,7 +313,11 @@ EQUUS_PYTHON24=/path/to/python2.4 python3 tests/check_equus.py
 
 The first command uses Python 3 host test doubles. The second must be run with
 an actual Python 2.4 interpreter; the game script itself requires no Python 3
-tools or third-party dependencies. The third also asks that interpreter for a
+tools or third-party dependencies. For the HintedWorld engine both run
+`tests/fixtures/CvMapGeneratorUtil_advc114.py`, which is AdvCiv 1.14's
+`Assets/Python/CvMapGeneratorUtil.py` byte for byte, with
+`tests/civ_fractal.py`, a port of its `CvFractal.cpp`, standing in for the
+game's `CyFractal`. The third also asks that interpreter for a
 checksum of each map and compares it with the Python 3 run, so that the two
 cannot disagree about a single plot. `tests/fixtures/Equus_02add351.py` is the
 pinned, uninstrumented Known World source for equivalence checks, not an

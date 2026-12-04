@@ -2,6 +2,9 @@
 
 Prepared November 2, 2026; revised November 22, 2026 for the second atlas and
 November 28, 2026 for climates, more sea room and the Known World's strait.
+This version combines the World Fade age option and the HintedWorld engine.
+The historical gameplay results below do not cover this combined script.
+
 This integration preserves the regional atlas in
 [`02add3513c2e5a96d3093fbd1a3b0f9696212f83`](https://github.com/SuperXANA/MLPCiv/commit/02add3513c2e5a96d3093fbd1a3b0f9696212f83)
 as Equestria "Known World", and adds Equestria "Expanded", traced from the
@@ -26,17 +29,24 @@ mod distribution.
    Preserve other maps and assets. Do not replace the installation with this
    sparse development branch.
 4. Restart BtS, load MLP Civilization is Magic, and open Single Player → Custom
-   Game. Select **Equus** in the map list. The expected map options are
-   World Wrap (Flat/Cylinder/Toroid), Atlas variation
-   (Subtle/Standard/Lively), Alternative Universe Expansions
-   (Equestria "Known World"/Equestria "Expanded") and, since December 3,
-   2026, Age of the World (Harmony/Windigo Winter/Daybreaker's Noon/Everfree
-   Overgrowth/Random); their defaults are Flat, Standard, Equestria "Known
-   World" and Harmony. The game's own **Climate** and
-   **Sea Level** settings should both be selectable for Equus. The game reads
-   a script's options when it starts, so restart BtS after switching scripts.
-   On an older DLL, selecting a non-Harmony age is not a World Fade test:
-   that DLL does not call the age callback.
+   Game. Select **Equus** in the map list. Confirm these five options and
+   their order. The game's own **Climate** and **Sea Level** settings should
+   also be selectable. On an older DLL, selecting a non-Harmony age is not
+   a World Fade test because that DLL does not call the age callback.
+
+   | Slot (zero-based) | Option | Choices (default in bold) |
+   | --- | --- | --- |
+   | 0 | World Wrap | **Flat** / Cylinder / Toroid |
+   | 1 | Atlas variation | Subtle / **Standard** / Lively |
+   | 2 | Alternative Universe Expansions | **Equestria "Known World"** / Equestria "Expanded" |
+   | 3 | Age of the World | **Harmony (no magical climate)** / Windigo Winter / Daybreaker's Noon / Everfree Overgrowth / Random |
+   | 4 | Landmass engine | **HintedWorld fractal** / Painted atlas |
+
+   The original HintedWorld-only revision stored the engine in slot 3,
+   now reserved for age. Those old option values are not migrated. After
+   switching scripts, choose both values explicitly in a fresh Custom Game.
+   The guard for older option counts uses Harmony when slot 3 is missing
+   and Painted atlas when slot 4 is absent or invalid.
 
 The original `PyEquusMapCreation` branch and the source
 `PyEquusMapCreation-ChatGPT` branch are separate from this integration. There is
@@ -95,9 +105,9 @@ installation.
 
 The script does not create a new log file, choose a custom directory, set an
 RNG seed, or consume random values for diagnostics. Enabling diagnostics
-adds no map option. The new Age of the World option is fourth and preserves
-the first three indices. Logging is best effort: an output failure must not change a generated map or replace its
-original exception. Set `EQUUS_DIAGNOSTICS = False` and restart BtS to disable
+adds no map option. Logs use zero-based indices, so `option[3]` is Age of the
+World and `option[4]` is Landmass engine. Logging is best effort: an output
+failure must not change a generated map or replace its original exception. Set `EQUUS_DIAGNOSTICS = False` and restart BtS to disable
 these extra records; ordinary game exception reporting remains available.
 
 Counts describe each script stage at the time it finishes. Plot and terrain
@@ -113,10 +123,9 @@ current Known World has the Trottingham strait there instead. With that
 strait's table emptied it produces the same plot, terrain and feature arrays
 and the same random-number trace as that script in the offline harnesses
 ([source validation](Equus_Source_Validation.md)), and with the strait it
-differs only in the strait's plots. But no Known World later than that
-revision has been generated in Civilization IV: every row below is NOT RUN for
-it. The Expanded world's evidence follows the
-table.
+differs only in the strait's plots under the Painted atlas settings checked
+there. These rows describe only the original revision. Later Expanded and
+HintedWorld runs are recorded separately below.
 
 | Runtime check | Status | Evidence and scope |
 | --- | --- | --- |
@@ -198,6 +207,127 @@ For the Known World's strait, also not yet generated in the game:
 * With `KNOWN_BRIDGE_IS_LAND = True`, a one-plot causeway should cross the
   strait at the railway bridge, and the water north of it should be cut off.
 
+## November 29, 2026 gameplay evidence: the HintedWorld engine
+
+Reported by the playtester for branch `PyEquusHintedWorld`, whose only commit
+at the time was
+[`87b34ce`](https://github.com/SuperXANA/MLPCiv/commit/87b34ce498ffed114d2e44d3290028a4be5a6983),
+with one screenshot of each world. Both were generated with the
+**HintedWorld fractal** engine at **Huge** size and **Standard** Atlas
+variation. Wrap, sea level, climate, seed, the installed script's hash and
+the logs were not recorded.
+
+| Expanded | Known World |
+| --- | --- |
+| ![Expanded world in the game, HintedWorld engine](equus_hinted_ingame_expanded.webp) | ![Known World in the game, HintedWorld engine](equus_hinted_ingame_known.webp) |
+
+| Runtime check | Status | Evidence and scope |
+| --- | --- | --- |
+| Expanded world, fractal engine, basic generation | **PASS (one reported run)** | Screenshot of turn 0 (4000 BCE) with a selected unit, a bay and coast, grassland, forest, resources, an eighteen-row scoreboard and the whole-world minimap |
+| Known World, fractal engine, basic generation | **PASS (one reported run)** | Screenshot of turn 0 (4000 BCE) with a selected unit, two shores across open water, resources, an eighteen-row scoreboard and the whole-map minimap |
+| Resemblance to the atlas | **PASS (reported)** | "Both are working in game and match the painted atlas beat for beat." Whether a painted-atlas game of this revision was generated beside them was not recorded |
+| `fracInitHints` with exponents 7 and 7 | **PASS (follows from the above)** | Both runs are Huge, where the engine passes 7, 7, a pair no stock script uses, with a coast lattice of 32 x 32 intervals and a relief lattice of 64 x 64. Two coherent maps mean that the game and the script agree about both lattices: a disagreement would have scrambled the land |
+| Pinned lanes and causeways | **EXERCISED** | Standard variation on a Huge map halves the lattice, so `pinFixedPlots()` ran in both worlds. Its effect was not examined separately |
+| Fourth option in the original branch's Custom Game | **IMPLIED** | The engine was chosen, or left at the default. The combined script's fifth row was not tested |
+| Everything else | **NOT RUN** | See the list below |
+
+What the two minimaps show, as read from the screenshots:
+
+* **Expanded.** Equestria down the west side with its deserts in the south;
+  the Celestial Sea down the middle; Ponyland and the Fields of Forever in
+  the north-east; the Great Inland Sea curving round Saddle Arabia's desert;
+  Zebrica below it; Horsetrailia in the east; water along both edges; patches
+  of ice along the top edge and ice across the whole bottom edge. All of this
+  is as in the Standard picture of `docs/equus_hinted_preview.png`.
+* **Known World.** The snowy rim across the top with the sea behind the Yaket
+  Range let into it; a strait from that sea down the east side to the
+  Celestial Sea; Griffonstone and, below a gap of water, the Dragon lands
+  along the east edge; San Palomino, the Badlands and the Bone Dry Desert;
+  the Storm Realm in the south-west and Mount Aris in the south-east; pack
+  ice along the bottom. By the minimap's frame, the main view is at the north
+  end of the Celestial Sea, where the strait comes down.
+
+This is also the first time this revision's later tables have been used in
+the game at all: the Trottingham strait, its lanes, and the three newer rows of
+`_X_SEA_ROOM` are read by both engines. The two lists that close the previous
+section were written for the painted atlas, though, and no painted-atlas game
+of this revision has been reported.
+
+Not yet done for the fractal engine:
+
+* **The other sizes.** Only 7, 7 has run. Standard and Large Expanded maps
+  pass 7, 6; Tiny to Large Known World maps and Small Expanded 6, 6; Tiny
+  Expanded 6, 5; Duel 5, 5.
+* **Subtle and Lively.** Subtle is the one setting at which nothing is pinned
+  on a Huge map, and Lively quarters the Known World's lattice.
+* **The continents, tested rather than seen.** On the minimap the Known World
+  has its three and the Expanded world its three mainlands. Walking a unit
+  across each causeway and sailing a ship up the Trottingham strait to the
+  top edge would settle it.
+* **Sea level, wrap and climate**; **diagnostics on**, with the logs kept;
+  **AI auto-play**; **save and reload**.
+
+## The HintedWorld engine runtime checklist
+
+**First run reported November 29, 2026**: both worlds, Huge, Standard
+variation, on the HintedWorld-only branch. Start with Harmony on the
+combined branch to test the engine separately from World Fade. Its fifth map
+option, **Landmass engine**, chooses HintedWorld fractal or Painted atlas.
+Select Painted atlas to compare the two at the same settings.
+
+The test bench runs the engine under CPython 2.4.6 against AdvCiv 1.14's own
+`CvMapGeneratorUtil.py`, with a port of the DLL's `CvFractal.cpp` in place of
+the game's `CyFractal`. What that cannot show, in the order worth checking:
+
+1. **The call into the game.** `EquusHintedWorld.generatePlotTypes()` makes two
+   `CyFractal.fracInitHints()` calls, shaped argument for argument like the one
+   in `CvMapGeneratorUtil.HintedWorld` (which Pangaea's Solid shoreline
+   reaches), except for the last two arguments. Stock scripts only ever hint a
+   fractal with the default exponents 7 and 6. This engine passes the pair that
+   fits the map:
+
+   | Exponents (x, y) | Duel | Tiny | Small | Standard | Large | Huge | XXL |
+   | --- | --- | --- | --- | --- | --- | --- | --- |
+   | Known World | 5, 5 | 6, 6 | 6, 6 | 6, 6 | 6, 6 | 7, 7 | 7, 7 |
+   | Expanded | 5, 5 | 6, 5 | 6, 6 | 7, 6 | 7, 6 | 7, 7 | 7, 7 |
+
+   The DLL's `CvFractal::fracInitInternal` handles any pair, and AdvCiv itself
+   builds unhinted fractals with other pairs. The Python wrapper, though, is in
+   the EXE and cannot be read. The first runs were Huge, so 7, 7 is now known
+   to work in the game. Still to try: **Expanded world, Standard size** (the
+   stock pair, 7 and 6), Duel (5, 5), Tiny Expanded (6, 5) and a Known World
+   between Tiny and Large (6, 6).
+2. **Look at the map, not only the logs.** If the game disagreed with the
+   script about the size of the hint lattice, a release DLL would not stop: it
+   only asserts in a debug build, and would read the hints at the wrong stride.
+   That gives a valid map of scrambled land, not an error. A correct map is
+   recognizably `docs/equus_hinted_preview.png`: the same continents as the
+   painted atlas, with coasts that differ in detail.
+3. **Logs.** With `EQUUS_DIAGNOSTICS = True`, expect
+   `option[4] raw=0 effective=0 label=HintedWorld fractal` under
+   `generatePlotTypes BEGIN`, together with the separate `option[3]` line
+   for age, then the usual plot counts and `END`. A Python
+   error inside the engine names `EquusHintedWorld`, `KnownHintedWorld` or
+   `ExpandedHintedWorld` in the `PythonErr.log` traceback; a `BEGIN` without an
+   `END` names the stage.
+4. **Geography**, as in step 2 of the procedure below, for both worlds: three
+   continents in the Known World with an open Trottingham strait; in the
+   Expanded world three mainlands joined only by the two causeways, and ships
+   able to reach every sea. Then the same settings with "Painted atlas".
+5. **Atlas variation** on a Huge map: Subtle should hug the painted coast to
+   within a plot or two; Standard and Lively use blocks twice and four times
+   as large (Expanded: twice for both) and wander accordingly, with wider
+   straits. On Duel to Small Expanded maps, and Duel Known World maps, the
+   three settings differ only by the smooth warp.
+6. **Sea level and wrap.** Low and High move the waterline by about eight and
+   six points of the map, in both worlds. With Cylinder or Toroid the two
+   edges are knitted together over the last lattice interval.
+7. **Speed.** Under CPython 2.4.6 here, plot generation for a Huge Expanded
+   map took 0.66 s with the fractal engine against 0.38 s with the painted
+   atlas, with the fractals themselves computed in Python. In the game the
+   fractals are the DLL's, and each height read crosses into it.
+8. **Save and reload**, as for any new revision.
+
 ## December 3, 2026: the Age of the World option (not yet seen in the game)
 
 The script gained a fourth map option, **Age of the World** (Harmony / Windigo
@@ -223,11 +353,16 @@ tooltips. The plain Equus path is the same map script with an older DLL and
 Harmony, without the World Fade effect.
 
 1. With the paired files installed, start BtS from a clean process and check
-   XML and Python logs. In Custom Game, choose Equus, Expanded, and Harmony
-   first. Verify the map reaches a playable turn and no temporary age is
-   applied.
-2. Start a fresh Windigo Winter game. Compare several land plots near and
-   far from capitals and a water control. Near starts the effect should
+   XML and Python logs. For a focused smoke test, keep Expanded, Standard
+   size, Flat wrap, Standard variation, Temperate and normal sea level fixed.
+   Generate the four combinations of Harmony and Windigo Winter with
+   HintedWorld fractal and Painted atlas. Verify the game reaches a playable
+   turn each time and Harmony applies no temporary age with either engine.
+   With diagnostics on, verify that changing the age changes `option[3]`
+   only and changing the engine changes `option[4]` only. Repeat the same
+   four combinations in the Known World.
+2. In Windigo Winter, compare several land plots near and far from capitals
+   and a water control. Near starts the effect should
    start one stage milder where a terrain transition exists. Plot help
    should show the next terrain, remaining turns, real terrain and fade
    pace. Water should be unchanged.
@@ -258,8 +393,8 @@ verify discovery in Custom Game, the embedded extension API, XML IDs, the
 game's feature generator, starting positions, or saving/loading.
 
 Before each run, record the integration commit, installed script hash, mod and
-DLL build identity, world-size selection, wrap, variation, sea level, player
-count, and seed if the test setup exposes it. Record whether diagnostics are
+DLL build identity, world-size selection, wrap, variation, age, engine, sea
+level, player count, and seed if the test setup exposes it. Record whether diagnostics are
 enabled. Archive the logs before another launch can replace them. For scripted collection over SSH, copy the Windows
 game profile's logs to a per-run directory on the controller after generation.
 Keep successful and failed runs with their settings and screenshots.
@@ -377,6 +512,7 @@ Use this evidence record for each run:
 | --- | --- |
 | Commit / installed script hash / DLL identity | |
 | World (Known World / Expanded) and its bridge setting | |
+| Age of the World (slot 3) / Landmass engine (slot 4) | |
 | Size / actual width × height / options / sea level / climate / seed if available | |
 | Equus listed and selected | PASS / FAIL / NOT RUN |
 | Generation reached playable turn | PASS / FAIL / NOT RUN |
