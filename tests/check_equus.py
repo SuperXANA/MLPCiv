@@ -153,10 +153,12 @@ class World:
     def getGridHeight(self):
         return self.height
 
+    def getNumCustomMapOptions(self):
+        return len(self.options)
+
     def getCustomMapOption(self, index):
-        if 0 <= index < len(self.options):
-            return self.options[index]
-        return -1  # CvInitCore: NO_CUSTOM_MAPOPTION for an index it does not hold
+        assert 0 <= index < len(self.options), "CvInitCore debug option bounds"
+        return self.options[index]
 
     def getSeaLevel(self):
         return self.sea
@@ -524,8 +526,8 @@ class EquusChecks(unittest.TestCase):
                          "395fa96ba5193b9483bc24cdfac8687fe4f9766d")
 
     def test_known_world_source_is_preserved(self):
-        """Every Known World definition is untouched, bar the seven that had
-        to learn about a second atlas, about climates or about the strait.
+        """Known World definitions are untouched except the named callbacks
+        for expansion, climate and the strait, and option-slot handling.
         _plot_types and every Known World table are among the untouched. (The
         Known World's results under the Temperate climate are compared with
         the verified baseline in test_known_world_matches_baseline and
@@ -533,7 +535,7 @@ class EquusChecks(unittest.TestCase):
         baseline = ast.parse(BASELINE.read_bytes())
         installed = ast.parse(INSTALLED.read_bytes())
         wrapped = {"getGridSize", "generatePlotTypes", "generateTerrainTypes", "addFeatures"}
-        reworked = wrapped | {"CvMapOptions", "getDescription", "isClimateMap"}
+        reworked = wrapped | {"CvMapOptions", "getDescription", "isClimateMap", "_option"}
         diagnostics = {"EQUUS_DIAGNOSTICS", "_diagnostic_write", "_diagnostic_counts",
                        "_diagnostic_begin", "_diagnostic_end", "_diagnostic_error",
                        "_diagnostic_stage"}
@@ -572,7 +574,8 @@ class EquusChecks(unittest.TestCase):
                 self.assertEqual(ast.dump(original), ast.dump(node), name)
         added = set(current) - {key(node) for node in baseline.body}
         tables = {name for name in added if name.startswith("_X_")}
-        self.assertEqual(added - tables, diagnostics | expansion | climates | strait | ages)
+        options = {"_raw_option", "_effective_option"}
+        self.assertEqual(added - tables, diagnostics | expansion | climates | strait | ages | options)
         self.assertGreater(len(tables), 20)
 
     def test_install_layout(self):
@@ -670,7 +673,8 @@ class EquusChecks(unittest.TestCase):
         def longer(env, module):
             module.WORLD_AGE_TURNS_PERCENT = 150
         self.assertEqual(run((0, 1, KNOWN, 1), prepare=longer)[0].world.fades, [(0, 150)])
-        # Installed without the mod's XML: the age is unknown, nothing happens.
+        # At callback time, an unresolved age has no effect. The fixture
+        # cannot model startup errors while loading the DLL's required XML.
         def no_xml(env, module):
             del env.axes[:]
         env, module, result = run((0, 1, KNOWN, 2), prepare=no_xml)
@@ -685,6 +689,17 @@ class EquusChecks(unittest.TestCase):
         self.assertEqual(module.getNumCustomMapOptionValues([module.WORLD_AGE]),
                          len(module._WORLD_AGE_AXES) + 1)
         self.assertEqual(module._WORLD_AGE_AXES, ages)
+
+    def test_missing_stored_option_slots_do_not_call_the_dll_getter(self):
+        for options in ((), (0, 1), (0, 1, EXPANDED)):
+            env = Environment(options=options)
+            module = env.load(INSTALLED, True)
+            output, errors = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+                self.assertEqual(module.applyStartingPlotChanges(), 0)
+            self.assertIn("option[3] raw=-1 effective=0", output.getvalue())
+            self.assertNotIn("WARN", output.getvalue() + errors.getvalue())
+            self.assertEqual((env.world.fades, env.rand.calls), ([], []))
 
     def test_age_of_the_world_leaves_the_map_alone(self):
         """The option only matters after generation: the same seed draws the

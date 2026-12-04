@@ -6,7 +6,8 @@
     "expansion_base_branch": "PyEquusExpandedMap",
     "expansion_base_commit": "d04d918ff7da846145e23025b95aa3472784b34a",
     "starting_age_source_branch": "PyEquusStartingAges",
-    "starting_age_source_commit": "75fb396ac2d226c8d9cb71c4ece835e940042592"
+    "starting_age_source_commit": "75fb396ac2d226c8d9cb71c4ece835e940042592",
+    "paired_script_note": "The paired script checks the DLL option count before reading a stored slot. A game with no fourth stored option uses Harmony without an out-of-bounds getter call. The first three option indices are unchanged."
   },
   "native_build": {
     "repository": "SuperXANA/AdvCiv",
@@ -38,7 +39,7 @@
     {
       "source": "PrivateMaps/Equus.py",
       "destination": "PrivateMaps/Equus.py",
-      "sha256": "8c3e924e1d9996438562ac323fef7259c3aaedd7bd29a831058fb154cfcdc0dc"
+      "sha256": "a3b5d5fe2364523f9a18b2f704a28019c7f1d0bd6426e2ed500bd1814d51012c"
     },
     {
       "source": "Assets/XML/Terrain/CIV4PlotChangeAxisInfos.xml",

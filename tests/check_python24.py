@@ -87,9 +87,10 @@ class Environment:
         self.state, self.calls = 1234, []
     def getGridWidth(self): return self.width
     def getGridHeight(self): return self.height
+    def getNumCustomMapOptions(self): return len(self.options)
     def getCustomMapOption(self, index):
-        if 0 <= index < len(self.options): return self.options[index]
-        return -1  # CvInitCore: NO_CUSTOM_MAPOPTION for an index it does not hold
+        assert 0 <= index < len(self.options), "CvInitCore debug option bounds"
+        return self.options[index]
     def getSeaLevel(self): return self.sea
     def plot(self, x, y): return self.plots[y * self.width + x]
     def getGame(self): return self

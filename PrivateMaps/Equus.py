@@ -76,10 +76,10 @@ def _diagnostic_begin(stage):
     _diagnostic_write('grid=%dx%d plots=%d sea_level=%d climate=%d' %
                       (width, height, width * height, m.getSeaLevel(), m.getClimate()))
     for index in range(len(CvMapOptions)):
-        choice = _option(index)
+        raw = _raw_option(m, index)
+        choice = _effective_option(index, raw)
         _diagnostic_write('option[%d] raw=%d effective=%d label=%s' %
-                          (index, m.getCustomMapOption(index), choice,
-                           CvMapOptions[index][1][choice]))
+                          (index, raw, choice, CvMapOptions[index][1][choice]))
     if width <= 0 or height <= 0:
         _diagnostic_write('ERROR non-positive grid dimensions', True)
 
@@ -239,11 +239,23 @@ def isRandomCustomMapOption(argsList):
     return False
 
 
-def _option(index):
-    choice = CyMap().getCustomMapOption(index)
+# XANA 2026-12-04 BEGIN: use defaults for slots absent from stored map options.
+def _raw_option(m, index):
+    # CvInitCore asserts before returning -1 for an absent option slot.
+    if 0 <= index < m.getNumCustomMapOptions():
+        return m.getCustomMapOption(index)
+    return -1
+
+
+def _effective_option(index, choice):
     if 0 <= choice < len(CvMapOptions[index][1]):
         return choice
     return CvMapOptions[index][2]
+
+
+def _option(index):
+    return _effective_option(index, _raw_option(CyMap(), index))
+# XANA 2026-12-04 END: use defaults for slots absent from stored map options.
 
 
 def getWrapX():
@@ -2199,9 +2211,8 @@ def _world_age():
 @_diagnostic_stage
 def applyStartingPlotChanges():
     # Called by the DLL once the starting plots are chosen and normalized, and
-    # again after a map regeneration. A DLL without the world fade never calls
-    # this, and the checks below keep the script harmless if it is installed
-    # without the DLL's functions or without the XML.
+    # again after a map regeneration. An older DLL never calls this.
+    # The World Fade DLL loads its axis XML before reaching this callback.
     key = _WORLD_AGE_AXES[_world_age()]
     if key is None:
         return 0
