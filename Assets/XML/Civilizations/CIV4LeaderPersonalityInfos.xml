@@ -3286,6 +3286,24 @@
 			</ImprovementWeightModifiers>
 		</LeaderPersonalityInfo>
 		<LeaderPersonalityInfo>
+			<Type>LEADERPERSONALITY_CBP_SCIENTIST</Type>
+			<Description>Test123</Description> <!-- The Great Scientist (testing personality) -->
+			<ParentPersonality>LEADERPERSONALITY_CBP</ParentPersonality>
+			<iTechTradeKnownPercent>0</iTechTradeKnownPercent>
+			<ContactRands>
+				<ContactRand>
+					<ContactType>CONTACT_TRADE_TECH</ContactType>
+					<iContactRand>1</iContactRand>
+				</ContactRand>
+			</ContactRands>
+			<ContactDelays>
+				<ContactDelay>
+					<ContactType>CONTACT_TRADE_TECH</ContactType>
+					<iContactDelay>1</iContactDelay>
+				</ContactDelay>
+			</ContactDelays>
+		</LeaderPersonalityInfo>
+		<LeaderPersonalityInfo>
 			<Type>LEADERPERSONALITY_CLEARSKIES</Type>
 			<iWonderConstructRand>20</iWonderConstructRand>
 			<iBaseAttitude>1</iBaseAttitude>

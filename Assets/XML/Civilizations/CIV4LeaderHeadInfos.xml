@@ -1652,6 +1652,10 @@
 					<PersonalityType>LEADERPERSONALITY_CBP</PersonalityType>
 					<iWeight>1</iWeight>
 				</Personality>
+				<Personality>
+					<PersonalityType>LEADERPERSONALITY_CBP_SCIENTIST</PersonalityType> <!-- The Great Scientist (testing personality) -->
+					<iWeight>2</iWeight>
+				</Personality>
 			</Personalities>
 			<FavoriteCivic>CIVIC_POLICE_STATE</FavoriteCivic>
 			<FavoriteReligion>NONE</FavoriteReligion>
