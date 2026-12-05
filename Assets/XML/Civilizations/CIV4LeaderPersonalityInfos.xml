@@ -108,6 +108,7 @@
 			<UnitAIWeightModifiers/>
 			<ImprovementWeightModifiers/>
 		</LeaderPersonalityInfo>
+		
 		<LeaderPersonalityInfo>
 			<Type>LEADERPERSONALITY_DEFAULTS</Type>
 			<iWonderConstructRand>0</iWonderConstructRand>
@@ -648,6 +649,7 @@
 			<UnitAIWeightModifiers/>
 			<ImprovementWeightModifiers/>
 		</LeaderPersonalityInfo>
+		
 		<LeaderPersonalityInfo>
 			<Type>LEADERPERSONALITY_DECA</Type>
 			<iWonderConstructRand>40</iWonderConstructRand>
