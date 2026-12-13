@@ -7392,29 +7392,29 @@
 			<iBaseAttitude>-1</iBaseAttitude>
 			<iBasePeaceWeight>2</iBasePeaceWeight>
 			<iWarmongerRespect>1</iWarmongerRespect>
-			<iEspionageWeight>130</iEspionageWeight>
+			<iEspionageWeight>80</iEspionageWeight>
 			<iRefuseToTalkWarThreshold>12</iRefuseToTalkWarThreshold>
 			<iNoTechTradeThreshold>5</iNoTechTradeThreshold>
 			<iTechTradeKnownPercent>80</iTechTradeKnownPercent>
 			<iMaxGoldTradePercent>5</iMaxGoldTradePercent>
 			<!-- BBAI Victory Strategy -->
-			<iCultureVictoryWeight>5</iCultureVictoryWeight>
+			<iCultureVictoryWeight>40</iCultureVictoryWeight>
 			<iSpaceVictoryWeight>0</iSpaceVictoryWeight>
-			<iConquestVictoryWeight>70</iConquestVictoryWeight>
-			<iDominationVictoryWeight>30</iDominationVictoryWeight>
-			<iDiplomacyVictoryWeight>45</iDiplomacyVictoryWeight>
+			<iConquestVictoryWeight>30</iConquestVictoryWeight>
+			<iDominationVictoryWeight>50</iDominationVictoryWeight>
+			<iDiplomacyVictoryWeight>15</iDiplomacyVictoryWeight>
 			<!-- BBAI Victory Strategy -->
-			<iMaxWarRand>75</iMaxWarRand>
+			<iMaxWarRand>150</iMaxWarRand>
 			<iMaxWarNearbyPowerRatio>125</iMaxWarNearbyPowerRatio>
 			<iMaxWarDistantPowerRatio>90</iMaxWarDistantPowerRatio>
 			<iMaxWarMinAdjacentLandPercent>0</iMaxWarMinAdjacentLandPercent>
-			<iLimitedWarRand>40</iLimitedWarRand>
+			<iLimitedWarRand>100</iLimitedWarRand>
 			<iLimitedWarPowerRatio>110</iLimitedWarPowerRatio>
-			<iDogpileWarRand>150</iDogpileWarRand>
+			<iDogpileWarRand>100</iDogpileWarRand>
 			<iMakePeaceRand>120</iMakePeaceRand>
-			<iDemandRebukedSneakProb>25</iDemandRebukedSneakProb>
-			<iDemandRebukedWarProb>20</iDemandRebukedWarProb>
-			<iRazeCityProb>50</iRazeCityProb>
+			<iDemandRebukedSneakProb>10</iDemandRebukedSneakProb>
+			<iDemandRebukedWarProb>75</iDemandRebukedWarProb>
+			<iRazeCityProb>0</iRazeCityProb>
 			<iBuildUnitProb>25</iBuildUnitProb>
 			<iBaseAttackOddsChange>6</iBaseAttackOddsChange>
 			<iAttackOddsChangeRand>8</iAttackOddsChangeRand>
@@ -7422,7 +7422,7 @@
 			<iBetterRankDifferenceAttitudeChange>0</iBetterRankDifferenceAttitudeChange>
 			<iCloseBordersAttitudeChange>-4</iCloseBordersAttitudeChange>
 			<iSameReligionAttitudeChangeLimit>3</iSameReligionAttitudeChangeLimit>
-			<iDifferentReligionAttitudeChangeLimit>-1</iDifferentReligionAttitudeChangeLimit>
+			<iDifferentReligionAttitudeChangeLimit>-3</iDifferentReligionAttitudeChangeLimit>
 			<iShareWarAttitudeChangeLimit>4</iShareWarAttitudeChangeLimit>
 			<iFavoriteCivicAttitudeChangeLimit>2</iFavoriteCivicAttitudeChangeLimit>
 			<TechRefuseAttitudeThreshold>ATTITUDE_ANNOYED</TechRefuseAttitudeThreshold>
@@ -7442,7 +7442,7 @@
 			<ConvertReligionRefuseAttitudeThreshold>ATTITUDE_PLEASED</ConvertReligionRefuseAttitudeThreshold>
 			<OpenBordersRefuseAttitudeThreshold>ATTITUDE_ANNOYED</OpenBordersRefuseAttitudeThreshold>
 			<VassalRefuseAttitudeThreshold>ATTITUDE_PLEASED</VassalRefuseAttitudeThreshold>
-			<iVassalPowerModifier>20</iVassalPowerModifier>
+			<iVassalPowerModifier>80</iVassalPowerModifier>
 			<FavoriteCivic>CIVIC_THEOCRACY</FavoriteCivic>
 			<FavoriteReligion>RELIGION_ETERNAL_DAY</FavoriteReligion>
 			<!--<FavoriteTechnology>TECH_THEOLOGY</FavoriteTechnology>-->
@@ -7460,11 +7460,15 @@
 			</Traits>
 			<Flavors>
 				<Flavor>
-					<FlavorType>FLAVOR_MILITARY</FlavorType>
+					<FlavorType>FLAVOR_RELIGION</FlavorType>
 					<iFlavor>5</iFlavor>
 				</Flavor>
 				<Flavor>
-					<FlavorType>FLAVOR_RELIGION</FlavorType>
+					<FlavorType>FLAVOR_MILITARY</FlavorType>
+					<iFlavor>4</iFlavor>
+				</Flavor>
+				<Flavor>
+					<FlavorType>FLAVOR_CULTURE</FlavorType>
 					<iFlavor>2</iFlavor>
 				</Flavor>
 			</Flavors>
@@ -7481,11 +7485,11 @@
 			<ContactRands>
 				<ContactRand>
 					<ContactType>CONTACT_RELIGION_PRESSURE</ContactType>
-					<iContactRand>100</iContactRand>
+					<iContactRand>20</iContactRand>
 				</ContactRand>
 				<ContactRand>
 					<ContactType>CONTACT_CIVIC_PRESSURE</ContactType>
-					<iContactRand>100</iContactRand>
+					<iContactRand>50</iContactRand>
 				</ContactRand>
 				<ContactRand>
 					<ContactType>CONTACT_JOIN_WAR</ContactType>
@@ -7505,7 +7509,7 @@
 				</ContactRand>
 				<ContactRand>
 					<ContactType>CONTACT_DEMAND_TRIBUTE</ContactType>
-					<iContactRand>50</iContactRand>
+					<iContactRand>10</iContactRand>
 				</ContactRand>
 				<ContactRand>
 					<ContactType>CONTACT_PEACE_TREATY</ContactType>
@@ -7526,15 +7530,24 @@
 					<iContactDelay>15</iContactDelay>
 				</ContactDelay>
 			</ContactDelays>
-			<MemoryDecays/>
+			<MemoryDecays>
+				<MemoryDecay>
+					<MemoryType>MEMORY_REJECTED_DEMAND</MemoryType>
+					<iMemoryRand>180</iMemoryRand>
+				</MemoryDecay>
+				<MemoryDecay>
+					<MemoryType>MEMORY_DENIED_RELIGION</MemoryType>
+					<iMemoryRand>180</iMemoryRand>
+				</MemoryDecay>
+			</MemoryDecays>
 			<MemoryAttitudePercents>
 				<MemoryAttitudePercent>
 					<MemoryType>MEMORY_REJECTED_DEMAND</MemoryType>
-					<iMemoryAttitudePercent>-200</iMemoryAttitudePercent>
+					<iMemoryAttitudePercent>-300</iMemoryAttitudePercent>
 				</MemoryAttitudePercent>
 				<MemoryAttitudePercent>
 					<MemoryType>MEMORY_DENIED_RELIGION</MemoryType>
-					<iMemoryAttitudePercent>-200</iMemoryAttitudePercent>
+					<iMemoryAttitudePercent>-300</iMemoryAttitudePercent>
 				</MemoryAttitudePercent>
 				<MemoryAttitudePercent>
 					<MemoryType>MEMORY_RAZED_CITY</MemoryType>
@@ -19827,17 +19840,17 @@
 			<iDominationVictoryWeight>5</iDominationVictoryWeight>
 			<iDiplomacyVictoryWeight>25</iDiplomacyVictoryWeight>
 			<!-- BBAI Victory Strategy -->
-			<iMaxWarRand>175</iMaxWarRand>
+			<iMaxWarRand>125</iMaxWarRand>
 			<iMaxWarNearbyPowerRatio>125</iMaxWarNearbyPowerRatio>
 			<iMaxWarDistantPowerRatio>60</iMaxWarDistantPowerRatio>
 			<iMaxWarMinAdjacentLandPercent>2</iMaxWarMinAdjacentLandPercent>
-			<iLimitedWarRand>150</iLimitedWarRand>
+			<iLimitedWarRand>100</iLimitedWarRand>
 			<iLimitedWarPowerRatio>110</iLimitedWarPowerRatio>
-			<iDogpileWarRand>150</iDogpileWarRand>
+			<iDogpileWarRand>100</iDogpileWarRand>
 			<iMakePeaceRand>80</iMakePeaceRand>
 			<iDemandRebukedSneakProb>60</iDemandRebukedSneakProb>
 			<iDemandRebukedWarProb>40</iDemandRebukedWarProb>
-			<iRazeCityProb>10</iRazeCityProb>
+			<iRazeCityProb>-25</iRazeCityProb>
 			<iBuildUnitProb>25</iBuildUnitProb>
 			<iBaseAttackOddsChange>4</iBaseAttackOddsChange>
 			<iAttackOddsChangeRand>6</iAttackOddsChangeRand>
@@ -19846,7 +19859,7 @@
 			<iCloseBordersAttitudeChange>-2</iCloseBordersAttitudeChange>
 			<iSameReligionAttitudeChangeLimit>4</iSameReligionAttitudeChangeLimit>
 			<iDifferentReligionAttitudeChangeLimit>-2</iDifferentReligionAttitudeChangeLimit>
-			<iShareWarAttitudeChangeLimit>5</iShareWarAttitudeChangeLimit>
+			<iShareWarAttitudeChangeLimit>2</iShareWarAttitudeChangeLimit>
 			<iFavoriteCivicAttitudeChangeLimit>3</iFavoriteCivicAttitudeChangeLimit>
 			<TechRefuseAttitudeThreshold>ATTITUDE_ANNOYED</TechRefuseAttitudeThreshold>
 			<!-- advc.ctr: start -->
@@ -19887,8 +19900,16 @@
 					<iFlavor>5</iFlavor>
 				</Flavor>
 				<Flavor>
+					<FlavorType>FLAVOR_CULTURE</FlavorType>
+					<iFlavor>3</iFlavor>
+				</Flavor>
+				<Flavor>
+					<FlavorType>FLAVOR_MILITARY</FlavorType>
+					<iFlavor>3</iFlavor>
+				</Flavor>
+				<Flavor>
 					<FlavorType>FLAVOR_PRODUCTION</FlavorType>
-					<iFlavor>2</iFlavor>
+					<iFlavor>0</iFlavor>
 				</Flavor>
 			</Flavors>
 			<!--<BonusAttitudeChanges>
@@ -19949,7 +19970,16 @@
 					<iContactDelay>10</iContactDelay>
 				</ContactDelay>
 			</ContactDelays>
-			<MemoryDecays/>
+			<MemoryDecays>
+				<MemoryDecay>
+					<MemoryType>MEMORY_REJECTED_DEMAND</MemoryType>
+					<iMemoryRand>180</iMemoryRand>
+				</MemoryDecay>
+				<MemoryDecay>
+					<MemoryType>MEMORY_DENIED_RELIGION</MemoryType>
+					<iMemoryRand>180</iMemoryRand>
+				</MemoryDecay>
+			</MemoryDecays>
 			<MemoryAttitudePercents>
 				<MemoryAttitudePercent>
 					<MemoryType>MEMORY_REJECTED_DEMAND</MemoryType>
@@ -31603,11 +31633,11 @@
 			<iTechTradeKnownPercent>70</iTechTradeKnownPercent>
 			<iMaxGoldTradePercent>10</iMaxGoldTradePercent>
 			<!-- BBAI Victory Strategy -->
-			<iCultureVictoryWeight>25</iCultureVictoryWeight>
+			<iCultureVictoryWeight>10</iCultureVictoryWeight>
 			<iSpaceVictoryWeight>5</iSpaceVictoryWeight>
-			<iConquestVictoryWeight>40</iConquestVictoryWeight>
+			<iConquestVictoryWeight>60</iConquestVictoryWeight>
 			<iDominationVictoryWeight>40</iDominationVictoryWeight>
-			<iDiplomacyVictoryWeight>40</iDiplomacyVictoryWeight>
+			<iDiplomacyVictoryWeight>10</iDiplomacyVictoryWeight>
 			<!-- BBAI Victory Strategy -->
 			<iMaxWarRand>75</iMaxWarRand>
 			<iMaxWarNearbyPowerRatio>90</iMaxWarNearbyPowerRatio>
@@ -31617,7 +31647,7 @@
 			<iLimitedWarPowerRatio>80</iLimitedWarPowerRatio>
 			<iDogpileWarRand>75</iDogpileWarRand>
 			<iMakePeaceRand>60</iMakePeaceRand>
-			<iDemandRebukedSneakProb>40</iDemandRebukedSneakProb>
+			<iDemandRebukedSneakProb>60</iDemandRebukedSneakProb>
 			<iDemandRebukedWarProb>10</iDemandRebukedWarProb>
 			<iRazeCityProb>25</iRazeCityProb>
 			<iBuildUnitProb>40</iBuildUnitProb>
@@ -31628,7 +31658,7 @@
 			<iCloseBordersAttitudeChange>-3</iCloseBordersAttitudeChange>
 			<iSameReligionAttitudeChangeLimit>3</iSameReligionAttitudeChangeLimit>
 			<iDifferentReligionAttitudeChangeLimit>-1</iDifferentReligionAttitudeChangeLimit>
-			<iShareWarAttitudeChangeLimit>3</iShareWarAttitudeChangeLimit>
+			<iShareWarAttitudeChangeLimit>1</iShareWarAttitudeChangeLimit>
 			<iFavoriteCivicAttitudeChangeLimit>3</iFavoriteCivicAttitudeChangeLimit>
 			<TechRefuseAttitudeThreshold>ATTITUDE_FURIOUS</TechRefuseAttitudeThreshold>
 			<!-- advc.ctr: start -->
@@ -31647,7 +31677,7 @@
 			<ConvertReligionRefuseAttitudeThreshold>ATTITUDE_CAUTIOUS</ConvertReligionRefuseAttitudeThreshold>
 			<OpenBordersRefuseAttitudeThreshold>ATTITUDE_ANNOYED</OpenBordersRefuseAttitudeThreshold>
 			<VassalRefuseAttitudeThreshold>ATTITUDE_PLEASED</VassalRefuseAttitudeThreshold>
-			<iVassalPowerModifier>20</iVassalPowerModifier>
+			<iVassalPowerModifier>60</iVassalPowerModifier>
 			<FavoriteCivic>CIVIC_POLICE_STATE</FavoriteCivic>
 			<FavoriteReligion>RELIGION_DARK_MAGIC</FavoriteReligion>
 			<!--<FavoriteTechnology>TECH_ELEMENTALISM</FavoriteTechnology>-->
@@ -31667,6 +31697,10 @@
 				<Flavor>
 					<FlavorType>FLAVOR_MILITARY</FlavorType>
 					<iFlavor>10</iFlavor>
+				</Flavor>
+				<Flavor>
+					<FlavorType>FLAVOR_GOLD</FlavorType>
+					<iFlavor>3</iFlavor>
 				</Flavor>
 			</Flavors>
 			<ContactRands>
@@ -31717,7 +31751,12 @@
 					<iContactDelay>15</iContactDelay>
 				</ContactDelay>
 			</ContactDelays>
-			<MemoryDecays/>
+			<MemoryDecays>
+				<MemoryDecay>
+					<MemoryType>MEMORY_ACCEPTED_JOIN_WAR</MemoryType>
+					<iMemoryRand>20</iMemoryRand>
+				</MemoryDecay>
+			</MemoryDecays>
 			<MemoryAttitudePercents>
 				<MemoryAttitudePercent>
 					<MemoryType>MEMORY_TRADED_TECH_TO_US</MemoryType>
@@ -31731,7 +31770,7 @@
 				</NoWarAttitudeProb>
 				<NoWarAttitudeProb>
 					<AttitudeType>ATTITUDE_PLEASED</AttitudeType>
-					<iNoWarProb>90</iNoWarProb>
+					<iNoWarProb>60</iNoWarProb>
 				</NoWarAttitudeProb>
 			</NoWarAttitudeProbs>
 			<UnitAIWeightModifiers>
@@ -32057,20 +32096,20 @@
 			<iTechTradeKnownPercent>100</iTechTradeKnownPercent>
 			<iMaxGoldTradePercent>5</iMaxGoldTradePercent>
 			<!-- BBAI Victory Strategy -->
-			<iCultureVictoryWeight>20</iCultureVictoryWeight>
-			<iSpaceVictoryWeight>50</iSpaceVictoryWeight>
-			<iConquestVictoryWeight>0</iConquestVictoryWeight>
+			<iCultureVictoryWeight>10</iCultureVictoryWeight>
+			<iSpaceVictoryWeight>0</iSpaceVictoryWeight>
+			<iConquestVictoryWeight>50</iConquestVictoryWeight>
 			<iDominationVictoryWeight>45</iDominationVictoryWeight>
-			<iDiplomacyVictoryWeight>25</iDiplomacyVictoryWeight>
+			<iDiplomacyVictoryWeight>5</iDiplomacyVictoryWeight>
 			<!-- BBAI Victory Strategy -->
-			<iMaxWarRand>150</iMaxWarRand>
+			<iMaxWarRand>100</iMaxWarRand>
 			<iMaxWarNearbyPowerRatio>115</iMaxWarNearbyPowerRatio>
 			<iMaxWarDistantPowerRatio>40</iMaxWarDistantPowerRatio>
 			<iMaxWarMinAdjacentLandPercent>2</iMaxWarMinAdjacentLandPercent>
-			<iLimitedWarRand>200</iLimitedWarRand>
+			<iLimitedWarRand>100</iLimitedWarRand>
 			<iLimitedWarPowerRatio>100</iLimitedWarPowerRatio>
 			<iDogpileWarRand>80</iDogpileWarRand>
-			<iMakePeaceRand>40</iMakePeaceRand>
+			<iMakePeaceRand>80</iMakePeaceRand>
 			<iDemandRebukedSneakProb>40</iDemandRebukedSneakProb>
 			<iDemandRebukedWarProb>20</iDemandRebukedWarProb>
 			<iRazeCityProb>25</iRazeCityProb>
@@ -32082,7 +32121,7 @@
 			<iCloseBordersAttitudeChange>-3</iCloseBordersAttitudeChange>
 			<iSameReligionAttitudeChangeLimit>2</iSameReligionAttitudeChangeLimit>
 			<iDifferentReligionAttitudeChangeLimit>-1</iDifferentReligionAttitudeChangeLimit>
-			<iShareWarAttitudeChangeLimit>6</iShareWarAttitudeChangeLimit>
+			<iShareWarAttitudeChangeLimit>1</iShareWarAttitudeChangeLimit>
 			<iFavoriteCivicAttitudeChangeLimit>2</iFavoriteCivicAttitudeChangeLimit>
 			<TechRefuseAttitudeThreshold>ATTITUDE_ANNOYED</TechRefuseAttitudeThreshold>
 			<!-- advc.ctr: start -->
@@ -32120,7 +32159,11 @@
 			<Flavors>
 				<Flavor>
 					<FlavorType>FLAVOR_MILITARY</FlavorType>
-					<iFlavor>10</iFlavor>
+					<iFlavor>7</iFlavor>
+				</Flavor>
+				<Flavor>
+					<FlavorType>FLAVOR_RELIGION</FlavorType>
+					<iFlavor>3</iFlavor>
 				</Flavor>
 			</Flavors>
 			<ContactRands>
@@ -32171,7 +32214,12 @@
 					<iContactDelay>10</iContactDelay>
 				</ContactDelay>
 			</ContactDelays>
-			<MemoryDecays/>
+			<MemoryDecays>
+				<MemoryDecay>
+					<MemoryType>MEMORY_DECLARED_WAR</MemoryType>
+					<iMemoryRand>300</iMemoryRand>
+				</MemoryDecay>
+			</MemoryDecays>
 			<MemoryAttitudePercents>
 				<MemoryAttitudePercent>
 					<MemoryType>MEMORY_TRADED_TECH_TO_US</MemoryType>
@@ -34742,20 +34790,20 @@
 			<iCultureVictoryWeight>25</iCultureVictoryWeight>
 			<iSpaceVictoryWeight>20</iSpaceVictoryWeight>
 			<iConquestVictoryWeight>0</iConquestVictoryWeight>
-			<iDominationVictoryWeight>50</iDominationVictoryWeight>
-			<iDiplomacyVictoryWeight>5</iDiplomacyVictoryWeight>
+			<iDominationVictoryWeight>30</iDominationVictoryWeight>
+			<iDiplomacyVictoryWeight>30</iDiplomacyVictoryWeight>
 			<!-- BBAI Victory Strategy -->
-			<iMaxWarRand>225</iMaxWarRand>
+			<iMaxWarRand>300</iMaxWarRand>
 			<iMaxWarNearbyPowerRatio>100</iMaxWarNearbyPowerRatio>
 			<iMaxWarDistantPowerRatio>50</iMaxWarDistantPowerRatio>
 			<iMaxWarMinAdjacentLandPercent>2</iMaxWarMinAdjacentLandPercent>
-			<iLimitedWarRand>120</iLimitedWarRand>
+			<iLimitedWarRand>200</iLimitedWarRand>
 			<iLimitedWarPowerRatio>100</iLimitedWarPowerRatio>
-			<iDogpileWarRand>100</iDogpileWarRand>
+			<iDogpileWarRand>200</iDogpileWarRand>
 			<iMakePeaceRand>30</iMakePeaceRand>
-			<iDemandRebukedSneakProb>20</iDemandRebukedSneakProb>
+			<iDemandRebukedSneakProb>5</iDemandRebukedSneakProb>
 			<iDemandRebukedWarProb>10</iDemandRebukedWarProb>
-			<iRazeCityProb>0</iRazeCityProb>
+			<iRazeCityProb>-50</iRazeCityProb>
 			<iBuildUnitProb>25</iBuildUnitProb>
 			<iBaseAttackOddsChange>0</iBaseAttackOddsChange>
 			<iAttackOddsChangeRand>8</iAttackOddsChangeRand>
@@ -34764,7 +34812,7 @@
 			<iCloseBordersAttitudeChange>-3</iCloseBordersAttitudeChange>
 			<iSameReligionAttitudeChangeLimit>4</iSameReligionAttitudeChangeLimit>
 			<iDifferentReligionAttitudeChangeLimit>0</iDifferentReligionAttitudeChangeLimit>
-			<iShareWarAttitudeChangeLimit>4</iShareWarAttitudeChangeLimit>
+			<iShareWarAttitudeChangeLimit>6</iShareWarAttitudeChangeLimit>
 			<iFavoriteCivicAttitudeChangeLimit>2</iFavoriteCivicAttitudeChangeLimit>
 			<TechRefuseAttitudeThreshold>ATTITUDE_FURIOUS</TechRefuseAttitudeThreshold>
 			<!-- advc.ctr: start -->
@@ -34783,8 +34831,8 @@
 			<ConvertReligionRefuseAttitudeThreshold>ATTITUDE_CAUTIOUS</ConvertReligionRefuseAttitudeThreshold>
 			<OpenBordersRefuseAttitudeThreshold>ATTITUDE_FURIOUS</OpenBordersRefuseAttitudeThreshold>
 			<VassalRefuseAttitudeThreshold>ATTITUDE_CAUTIOUS</VassalRefuseAttitudeThreshold>
-			<iVassalPowerModifier>10</iVassalPowerModifier>
-			<FavoriteCivic>CIVIC_VASSALAGE</FavoriteCivic>
+			<iVassalPowerModifier>60</iVassalPowerModifier>
+			<FavoriteCivic>CIVIC_NATIONHOOD</FavoriteCivic>
 			<FavoriteReligion>NONE</FavoriteReligion>
 			<!--<FavoriteTechnology>TECH_HONOR</FavoriteTechnology>-->
 			<!--<HatedCivic>CIVIC_NATIONHOOD</HatedCivic>-->
@@ -34806,6 +34854,10 @@
 				</Flavor>
 				<Flavor>
 					<FlavorType>FLAVOR_GOLD</FlavorType>
+					<iFlavor>0</iFlavor>
+				</Flavor>
+				<Flavor>
+					<FlavorType>FLAVOR_CULTURE</FlavorType>
 					<iFlavor>2</iFlavor>
 				</Flavor>
 			</Flavors>
@@ -34828,7 +34880,7 @@
 				</ContactRand>
 				<ContactRand>
 					<ContactType>CONTACT_GIVE_HELP</ContactType>
-					<iContactRand>500</iContactRand>
+					<iContactRand>60</iContactRand>
 				</ContactRand>
 				<ContactRand>
 					<ContactType>CONTACT_ASK_FOR_HELP</ContactType>
@@ -34836,7 +34888,7 @@
 				</ContactRand>
 				<ContactRand>
 					<ContactType>CONTACT_DEMAND_TRIBUTE</ContactType>
-					<iContactRand>50</iContactRand>
+					<iContactRand>500</iContactRand>
 				</ContactRand>
 				<ContactRand>
 					<ContactType>CONTACT_PEACE_TREATY</ContactType>
@@ -34857,7 +34909,12 @@
 					<iContactDelay>10</iContactDelay>
 				</ContactDelay>
 			</ContactDelays>
-			<MemoryDecays/>
+			<MemoryDecays>
+				<MemoryDecay>
+					<MemoryType>MEMORY_DECLARED_WAR_ON_FRIEND</MemoryType>
+					<iMemoryRand>200</iMemoryRand>
+				</MemoryDecay>
+			</MemoryDecays>
 			<MemoryAttitudePercents>
 				<MemoryAttitudePercent>
 					<MemoryType>MEMORY_MADE_DEMAND</MemoryType>
@@ -34879,7 +34936,7 @@
 				</NoWarAttitudeProb>
 				<NoWarAttitudeProb>
 					<AttitudeType>ATTITUDE_PLEASED</AttitudeType>
-					<iNoWarProb>90</iNoWarProb>
+					<iNoWarProb>100</iNoWarProb>
 				</NoWarAttitudeProb>
 			</NoWarAttitudeProbs>
 			<UnitAIWeightModifiers>
