@@ -1654,8 +1654,8 @@
 		<ScriptID>AS2D_DIPLO_SITELAE_INTRO2</ScriptID>
 		<SoundID>DIPLO_SITELAE_INTRO2</SoundID>
 		<SoundType>GAME_MUSIC</SoundType>
-		<iMinVolume>80</iMinVolume>
-		<iMaxVolume>80</iMaxVolume>
+		<iMinVolume>70</iMinVolume>
+		<iMaxVolume>70</iMaxVolume>
 		<iPitchChangeDown>0</iPitchChangeDown>
 		<iPitchChangeUp>0</iPitchChangeUp>
 		<iMinLeftPan>-1</iMinLeftPan>
